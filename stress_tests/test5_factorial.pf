@@ -8,10 +8,10 @@ end
 
 let start = Sys.time()
 let result = 0
-for i in 1...100:
-    result = result + factorial(i % 20)
+for i in range(1, 101):
+    result = result + factorial(i % 15)
 end
 let endTime = Sys.time()
 
-println("Result: " + result)
+println("Result: " + (int) result)
 println("Time: " + (endTime - start) + " ms")

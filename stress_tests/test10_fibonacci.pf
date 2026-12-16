@@ -8,7 +8,7 @@ end
 
 let start = Sys.time()
 let result = 0
-for i in 0...24:
+for i in range(0, 25):
     result = result + fib(i)
 end
 let endTime = Sys.time()

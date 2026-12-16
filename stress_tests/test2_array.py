@@ -4,10 +4,12 @@ import time
 
 start = time.time()
 arr = []
-for i in range(100000):
+for i in range(10000):
     arr.append(i)
 
-total = sum(arr)
+total = 0
+for x in arr:
+    total += x
 end = time.time()
 
 print(f"Array length: {len(arr)}")

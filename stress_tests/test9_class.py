@@ -17,5 +17,5 @@ for i in range(10000):
     total += p.distance()
 end = time.time()
 
-print(f"Total: {total:.2f}")
+print(f"Total: {int(total)}")
 print(f"Time: {(end - start) * 1000:.2f} ms")

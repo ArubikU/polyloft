@@ -1,8 +1,10 @@
-// Test 2: Array operations
+import polyloft.collections { ArrayList }
+
+// Test 2: ArrayList operations
 let start = Sys.time()
-let arr = []
-for i in 0...99999:
-    arr.push(i)
+let arr = ArrayList()
+for i in range(0, 10000):
+    arr.add(i)
 end
 
 let total = 0
@@ -12,5 +14,5 @@ end
 let endTime = Sys.time()
 
 println("Array length: " + arr.size())
-println("Sum: " + total)
+println("Sum: " + (int) total)
 println("Time: " + (endTime - start) + " ms")

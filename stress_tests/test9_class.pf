@@ -9,17 +9,17 @@ class Point:
     end
     
     def distance():
-        return (this.x * this.x + this.y * this.y)
+        return sqrt(this.x * this.x + this.y * this.y)
     end
 end
 
 let start = Sys.time()
-let total = 0
-for i in 0...9999:
+let total = 0.0
+for i in range(0, 10000):
     let p = Point(i, i + 1)
     total = total + p.distance()
 end
 let endTime = Sys.time()
 
-println("Total: " + total)
+println("Total: " + (int) total)
 println("Time: " + (endTime - start) + " ms")

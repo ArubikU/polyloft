@@ -28,6 +28,9 @@ func GetTypeName(val any) string {
 		}
 		return fmt.Sprintf("Enum %s@%s", v.Definition.Name, pkg)
 	case *common.ClassInstance:
+		if inner, ok := unwrapGenericInstance(v); ok {
+			return GetTypeName(inner)
+		}
 		// Return canonical class name for wrapper classes
 		switch v.ClassName {
 		case "String":
@@ -156,9 +159,18 @@ func GetTypeName(val any) string {
 		return "record"
 	case *common.InterfaceDefinition:
 		return fmt.Sprintf("Interface %s@%s", v.Name, v.PackageName)
-	case int, int32, int64, float32, float64, string, bool, []any, map[string]any:
-		// Native Go types should be wrapped in Generic builtin
-		return "Generic"
+	case int, int32, int64:
+		return "Integer"
+	case float32, float64:
+		return "Float"
+	case string:
+		return "String"
+	case bool:
+		return "Bool"
+	case []any:
+		return "Array"
+	case map[string]any:
+		return "Map"
 	case nil:
 		return ast.NIL.Name
 	case common.Func:
@@ -212,6 +224,11 @@ func matchesTypeName(baseName, typeName string) bool {
 // This is the core type checking function used throughout the system
 // Supports: basic types, generic types (Array<Int>), union types (Int | String), wildcards (? extends Number)
 func IsInstanceOf(value any, typeName string) bool {
+	if instance, ok := value.(*common.ClassInstance); ok {
+		if inner, ok := unwrapGenericInstance(instance); ok {
+			return IsInstanceOf(inner, typeName)
+		}
+	}
 	// Resolve type aliases
 	// Check if typeName is a type alias and resolve to base type
 	if resolvedType := resolveTypeAlias(typeName); resolvedType != typeName {

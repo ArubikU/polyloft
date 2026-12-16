@@ -985,6 +985,8 @@ func InferExprType(expr ast.Expr, env *Env) *ast.Type {
 		}
 	case *ast.StringLit, *ast.InterpolatedStringLit:
 		return BuiltinTypeString.GetTypeDefinition(env)
+	case *ast.BytesLit:
+		return BuiltinTypeBytes.GetTypeDefinition(env)
 	case *ast.BoolLit:
 		return BuiltinTypeBool.GetTypeDefinition(env)
 	case *ast.ArrayLit:

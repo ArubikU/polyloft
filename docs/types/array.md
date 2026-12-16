@@ -20,6 +20,19 @@ arr.add(2)
 arr.add(3)
 ```
 
+### `new` expressions
+You can allocate arrays with explicit type, optional fixed size, and an
+initializer. The expression has the same type as the identifier after `new`.
+If a size is specified, the number of initializer values may not exceed the
+size (a compile-time error will be reported).
+
+```pf
+let a: int[] = new int[3]{0,1,2}       // creates [0,1,2]
+let b: array<array<int>> = new int[][]{} // nested empty array
+
+let bad: int[] = new int[2]{0,1,2}      // error: initializer too long
+```
+
 ## Properties
 
 ### `length()`

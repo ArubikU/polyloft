@@ -5,10 +5,10 @@ end
 
 let start = Sys.time()
 let result = 0
-for i in 0...49999:
+for i in range(0, 50000):
     result = result + calculate(i, i + 1)
 end
 let endTime = Sys.time()
 
-println("Result: " + result)
+println("Result: " + (int) result)
 println("Time: " + (endTime - start) + " ms")

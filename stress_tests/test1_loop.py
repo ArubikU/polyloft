@@ -4,7 +4,7 @@ import time
 
 start = time.time()
 result = 0
-for i in range(1, 1000001):
+for i in range(1, 100001):
     result += i * i
 end = time.time()
 

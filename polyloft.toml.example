@@ -8,11 +8,17 @@ entry_point = "src/test.pf"
 name = "github.com/example/some-go-lib"
 version = "v1.0.0"
 
-# Hy library dependencies
-[[dependencies.hy]]
-name = "math.vector"
+# Polyloft library dependencies
+[[dependencies.pf]]
+#will resolve first if is builtin later on the server of polyloft
+name = "stdlib" 
 version = "1.0.0"
+# by default false if true it will be included in the compiled pfx packague to avoid compile issues
+include = false 
 
-[[dependencies.hy]]
+# if is external via polyloft server it will be downloaded on a appdate or smthg and readed when run
+
+# Another public or built-in library
+[[dependencies.pf]]
 name = "utils"
 version = "1.0.0"

@@ -120,6 +120,49 @@ end
 	}
 }
 
+func TestEval_BytesContract(t *testing.T) {
+	engine.ResetGlobalRegistries()
+	src := `
+let fromString = Bytes("Hello")
+println(fromString.toString())
+println(fromString.asString())
+println(fromString.asHex())
+
+let fromArray = Bytes([72, 101, 108, 108, 111])
+println(fromArray.toString())
+
+let fromBits = 0b0100000101000010
+println(fromBits.toString())
+println(fromBits.asBinary())
+
+let fromHex = Bytes.fromHex("0x4142")
+println(fromHex.toString())
+
+let numberBytes = Bytes([0, 0, 0, 42])
+println(numberBytes.asInt())
+
+let sliced = Bytes("hello world").slice(6)
+println(sliced.toString())
+`
+	lx := &lexer.Lexer{}
+	items := lx.Scan([]byte(src))
+	p := parser.New(items)
+	prog, err := p.Parse()
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	buf := &bytes.Buffer{}
+	_, err = engine.Eval(prog, engine.Options{Stdout: buf})
+	if err != nil {
+		t.Fatalf("eval error: %v", err)
+	}
+	got := strings.TrimSpace(buf.String())
+	expected := "Hello\nHello\n48656c6c6f\nHello\nAB\n0100000101000010\nAB\n42\nworld"
+	if got != expected {
+		t.Fatalf("unexpected output\nwant %q\n got %q", expected, got)
+	}
+}
+
 func TestEval_SealedEnumHelpers(t *testing.T) {
 	src := `
 sealed enum Mode

@@ -39,3 +39,14 @@ func GetGenericValue(instance *ClassInstance) (any, error) {
 	}
 	return val, nil
 }
+
+func unwrapGenericInstance(instance *ClassInstance) (any, bool) {
+	if instance == nil || instance.ClassName != "Generic" {
+		return nil, false
+	}
+	value, err := GetGenericValue(instance)
+	if err != nil {
+		return nil, false
+	}
+	return value, true
+}

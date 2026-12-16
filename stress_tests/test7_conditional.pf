@@ -1,7 +1,7 @@
 // Test 7: Conditional logic
 let start = Sys.time()
 let count = 0
-for i in 0...99999:
+for i in range(0, 100000):
     if i % 2 == 0:
         count = count + 1
     elif i % 3 == 0:
