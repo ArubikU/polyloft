@@ -39,19 +39,27 @@ func InputValueString(candidate any) string {
 	}
 }
 
-func InputExternalValue(props map[string]any) string {
+func InputExternalValueWithPresence(props map[string]any) (string, bool) {
 	if props == nil {
-		return ""
+		return "", false
 	}
 	if raw, ok := props["text"]; ok {
 		if s := strings.TrimSpace(InputValueString(raw)); s != "" {
-			return s
+			return s, true
 		}
 	}
 	if raw, ok := props["value"]; ok {
-		return strings.TrimSpace(InputValueString(raw))
+		return strings.TrimSpace(InputValueString(raw)), true
 	}
-	return ""
+	if _, ok := props["text"]; ok {
+		return "", true
+	}
+	return "", false
+}
+
+func InputExternalValue(props map[string]any) string {
+	value, _ := InputExternalValueWithPresence(props)
+	return value
 }
 
 func InputPropFloat(props map[string]any, key string) (float64, bool) {
@@ -264,7 +272,10 @@ func NormalizeTypedInputValue(inputType, raw string, props map[string]any, final
 	case "time":
 		return NormalizeTimeInput(raw, props, finalize)
 	default:
-		return strings.TrimSpace(strings.ToValidUTF8(raw, ""))
+		// Preserve user-entered whitespace for text-like inputs.
+		// Trimming here causes SetText on every trailing-space key press,
+		// which can reset caret position during live rerenders.
+		return strings.ToValidUTF8(raw, "")
 	}
 }
 
@@ -349,34 +360,31 @@ func CSSCursorToGio(raw string) pointer.Cursor {
 	}
 }
 
-
-
 // ResolveSliderValueFromPointer resolves a slider value from the pointer X position.
 func ResolveSliderValueFromPointer(pointerX, boundsMinX, boundsWidth int, minV, maxV float64) (float64, bool) {
-if boundsWidth <= 0 {
-return 0, false
-}
-if maxV <= minV {
-maxV = minV + 100
-}
-pct := float64(pointerX-boundsMinX) / float64(boundsWidth)
-if pct < 0 {
-pct = 0
-}
-if pct > 1 {
-pct = 1
-}
-return minV + pct*(maxV-minV), true
+	if boundsWidth <= 0 {
+		return 0, false
+	}
+	if maxV <= minV {
+		maxV = minV + 100
+	}
+	pct := float64(pointerX-boundsMinX) / float64(boundsWidth)
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 1 {
+		pct = 1
+	}
+	return minV + pct*(maxV-minV), true
 }
 
 // NextSelectIndex advances select index by 1 wrapping around.
 func NextSelectIndex(current, total int) int {
-if total <= 0 {
-return 0
+	if total <= 0 {
+		return 0
+	}
+	if current < 0 {
+		current = 0
+	}
+	return (current + 1) % total
 }
-if current < 0 {
-current = 0
-}
-return (current + 1) % total
-}
-

@@ -93,7 +93,9 @@ func ExpandedViewportRect(viewW, viewH, margin int) image.Rectangle {
 }
 
 func NodeRenderRect(x, y, w, h int, tx, ty float64, scale float64) image.Rectangle {
-	r := image.Rect(x+int(tx), y+int(ty), x+w+int(tx), y+h+int(ty))
+	shiftX := int(math.Round(tx))
+	shiftY := int(math.Round(ty))
+	r := image.Rect(x+shiftX, y+shiftY, x+w+shiftX, y+h+shiftY)
 	if scale <= 0 || math.Abs(scale-1.0) < 0.001 {
 		return r
 	}

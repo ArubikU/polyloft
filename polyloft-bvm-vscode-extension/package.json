@@ -1,0 +1,157 @@
+{
+  "name": "polyloft-bvm-tools",
+  "displayName": "Polyloft BVM Tools",
+  "description": "Language support for Polyloft programming language including syntax highlighting, linting, and auto-completion",
+  "version": "0.1.0",
+  "publisher": "polyloft",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ArubikU/polyloft.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "polyloft",
+    "polyloft-bvm",
+    "pfx",
+    "types",
+    "manifest"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "polyloft",
+        "aliases": [
+          "Polyloft",
+          "pf"
+        ],
+        "extensions": [
+          ".pf"
+        ],
+        "configuration": "./language-configuration/language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "polyloft",
+        "scopeName": "source.polyloft",
+        "path": "./syntaxes/polyloft.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "polyloftBvm.refreshIndex",
+        "title": "Polyloft BVM: Refresh Symbol Index"
+      },
+      {
+        "command": "polyloftBvm.refreshBuiltinTypes",
+        "title": "Polyloft BVM: Refresh Builtin Types Cache"
+      },
+      {
+        "command": "polyloftBvm.runFile",
+        "title": "Polyloft BVM: Run Current File"
+      },
+      {
+        "command": "polyloftBvm.runSelection",
+        "title": "Polyloft BVM: Run Selection or Current Line"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "polyloftBvm.refreshIndex"
+        },
+        {
+          "command": "polyloftBvm.refreshBuiltinTypes"
+        },
+        {
+          "command": "polyloftBvm.runFile",
+          "when": "editorLangId == polyloft"
+        },
+        {
+          "command": "polyloftBvm.runSelection",
+          "when": "editorLangId == polyloft"
+        }
+      ],
+      "editor/title/run": [
+        {
+          "command": "polyloftBvm.runFile",
+          "when": "resourceLangId == polyloft",
+          "group": "navigation@1"
+        },
+        {
+          "command": "polyloftBvm.runSelection",
+          "when": "resourceLangId == polyloft",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Polyloft BVM",
+      "properties": {
+        "polyloftBvm.cliPath": {
+          "type": "string",
+          "default": "polyloft-bvm",
+          "description": "Path to the Polyloft CLI executable. If left unchanged, the extension first tries workspace debug binaries such as polyloft-bvm/poly.exe before falling back to PATH."
+        },
+        "polyloftBvm.indexWorkspaceSources": {
+          "type": "boolean",
+          "default": true,
+          "description": "Index top-level symbols from .pf files in the workspace."
+        },
+        "polyloftBvm.indexBundles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Index .pfx bundles found in the workspace and expose their types manifests."
+        },
+        "polyloftBvm.manifestPaths": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "description": "Additional paths to Polyloft types manifest JSON files to load. Relative paths are resolved from the workspace folder."
+        },
+        "polyloftBvm.maxHoverSourceLines": {
+          "type": "number",
+          "default": 24,
+          "minimum": 4,
+          "description": "Maximum number of embedded source lines shown in hover for Lintcluded symbols."
+        },
+        "polyloftBvm.lint.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable real diagnostics by checking Polyloft code through the polyloft-bvm CLI."
+        },
+        "polyloftBvm.lint.onType": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run CLI-backed Polyloft diagnostics while typing."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile",
+    "package-extension": "vsce package"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.30",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.2",
+    "typescript": "^5.8.2"
+  }
+}

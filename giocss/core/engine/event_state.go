@@ -3,6 +3,7 @@
 import (
 	"image"
 	"strconv"
+	"strings"
 
 	coreinput "github.com/ArubikU/giocss/core/input"
 )
@@ -33,16 +34,52 @@ func ResolveSliderPointerState(path string, boundsForPath map[string]image.Recta
 	return BuildSliderEventPayload(path, component, newVal, timestamp), true
 }
 
-func CycleSelectState(path string, key string, inputValues map[string]string, options []string, currentIndex int, timestamp int64) (map[string]any, bool) {
-	if len(options) == 0 {
+func CycleSelectState(path string, key string, inputValues map[string]string, labels []string, values []string, enabledIndexes []int, currentIndex int, timestamp int64) (map[string]any, bool) {
+	if len(labels) == 0 {
 		return nil, false
 	}
-	next := coreinput.NextSelectIndex(currentIndex, len(options))
+	if len(enabledIndexes) == 0 {
+		return nil, false
+	}
+	if len(values) != len(labels) {
+		values = labels
+	}
+	next := nextEnabledSelectIndex(currentIndex, enabledIndexes, len(labels))
 	if idxStr := inputValues[key]; idxStr != "" {
 		if n, err := strconv.Atoi(idxStr); err == nil {
-			next = coreinput.NextSelectIndex(n, len(options))
+			next = nextEnabledSelectIndex(n, enabledIndexes, len(labels))
 		}
 	}
+	if next < 0 {
+		next = 0
+	}
+	if next >= len(labels) {
+		next = len(labels) - 1
+	}
 	inputValues[key] = strconv.Itoa(next)
-	return BuildSelectEventPayload(path, options[next], next, timestamp), true
+	selectedValue := strings.TrimSpace(values[next])
+	if selectedValue == "" {
+		selectedValue = labels[next]
+	}
+	return BuildSelectEventPayload(path, selectedValue, next, timestamp), true
+}
+
+func nextEnabledSelectIndex(current int, enabledIndexes []int, total int) int {
+	if total <= 0 {
+		return 0
+	}
+	if len(enabledIndexes) == 0 {
+		return coreinput.NextSelectIndex(current, total)
+	}
+	for i, idx := range enabledIndexes {
+		if idx == current {
+			return enabledIndexes[(i+1)%len(enabledIndexes)]
+		}
+	}
+	for _, idx := range enabledIndexes {
+		if idx > current {
+			return idx
+		}
+	}
+	return enabledIndexes[0]
 }

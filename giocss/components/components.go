@@ -10,9 +10,35 @@ package components
 
 import (
 	"fmt"
+	"strings"
 
 	giocss "github.com/ArubikU/giocss"
 )
+
+func boolProp(v any) bool {
+	switch typed := v.(type) {
+	case bool:
+		return typed
+	case string:
+		lower := strings.ToLower(strings.TrimSpace(typed))
+		if lower == "" {
+			return true
+		}
+		return lower == "true" || lower == "1" || lower == "yes" || lower == "on"
+	default:
+		return false
+	}
+}
+
+func anyToString(v any, fallback string) string {
+	if s, ok := v.(string); ok {
+		trimmed := strings.TrimSpace(s)
+		if trimmed != "" {
+			return trimmed
+		}
+	}
+	return fallback
+}
 
 // Button creates a <button> node with optional CSS classes.
 func Button(text string, classes ...string) *giocss.Node {
@@ -33,6 +59,108 @@ func Input(id, placeholder, inputType string) *giocss.Node {
 	}
 	n.SetProp("placeholder", placeholder)
 	n.SetProp("type", inputType)
+	return n
+}
+
+// Option creates an <option> node that can be reused in Select.
+func Option(label, value string, selected, disabled bool, classes ...string) *giocss.Node {
+	n := giocss.NewNode("option")
+	n.Text = label
+	if strings.TrimSpace(value) != "" {
+		n.SetProp("value", value)
+	}
+	if selected {
+		n.SetProp("selected", "true")
+	}
+	if disabled {
+		n.SetProp("disabled", "true")
+	}
+	for _, c := range classes {
+		n.AddClass(c)
+	}
+	return n
+}
+
+// Select creates a native select control backed by the renderer select component.
+func Select(id string, options []*giocss.Node, classes ...string) *giocss.Node {
+	n := giocss.NewNode("native")
+	n.SetProp("component", "select")
+	if strings.TrimSpace(id) != "" {
+		n.SetProp("id", id)
+		n.SetProp("name", id)
+	}
+
+	entries := make([]any, 0, len(options))
+	selectedValue := ""
+	for i, opt := range options {
+		if opt == nil {
+			continue
+		}
+		label := strings.TrimSpace(opt.Text)
+		if label == "" {
+			label = anyToString(opt.GetProp("value"), "")
+		}
+		if label == "" {
+			label = fmt.Sprintf("Option %d", i+1)
+		}
+		value := anyToString(opt.GetProp("value"), label)
+		entry := map[string]any{
+			"tag":   "option",
+			"label": label,
+			"value": value,
+		}
+		for key, raw := range opt.Props {
+			entry[key] = raw
+		}
+		if strings.TrimSpace(opt.Text) != "" {
+			entry["text"] = opt.Text
+		}
+		if boolProp(opt.GetProp("disabled")) {
+			entry["disabled"] = true
+		}
+		if boolProp(opt.GetProp("selected")) {
+			entry["selected"] = true
+		}
+		entries = append(entries, entry)
+
+		if selectedValue == "" && boolProp(opt.GetProp("selected")) {
+			selectedValue = value
+		}
+	}
+	if len(entries) > 0 {
+		n.SetProp("options", entries)
+	}
+	if selectedValue != "" {
+		n.SetProp("value", selectedValue)
+	}
+	for _, c := range classes {
+		n.AddClass(c)
+	}
+	return n
+}
+
+// Fieldset creates a <fieldset> container with an optional legend and children.
+func Fieldset(legend string, classes []string, children ...*giocss.Node) *giocss.Node {
+	n := giocss.NewNode("fieldset")
+	for _, c := range classes {
+		n.AddClass(c)
+	}
+	if strings.TrimSpace(legend) != "" {
+		n.AddChild(Legend(legend))
+	}
+	for _, ch := range children {
+		n.AddChild(ch)
+	}
+	return n
+}
+
+// Legend creates a <legend> node.
+func Legend(text string, classes ...string) *giocss.Node {
+	n := giocss.NewNode("legend")
+	n.Text = text
+	for _, c := range classes {
+		n.AddClass(c)
+	}
 	return n
 }
 

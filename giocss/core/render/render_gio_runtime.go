@@ -1,10 +1,11 @@
-﻿package render
+package render
 
 import (
 	"image"
 	"image/color"
 	"math"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -95,6 +96,7 @@ type GioWindowState struct {
 	scrollDragPath     string
 	scrollDragAxis     string
 	scrollDragGrab     int
+	pointerCapturePath string
 	boundsForPath      map[string]image.Rectangle
 	lastPointer        map[string]image.Point
 	pointerPos         image.Point
@@ -109,6 +111,7 @@ type GioWindowState struct {
 	boolValues         map[string]bool
 	inputFocused       map[string]bool
 	focusedInputPath   string
+	selectMenuOpen     string
 	pickerModalOpen    string
 	pickerType         string
 	pickerValue        string
@@ -160,7 +163,6 @@ func NewGioWindowState() *GioWindowState {
 }
 
 func (gs *GioWindowState) BeginFrame(size image.Point, frameNumber int64, hoverState map[string]bool, activeState map[string]bool, debug bool, ss *uicore.StyleSheet, profileComponents bool, profileFull bool) {
-	gs.ClearFrame()
 	gs.frameViewW = size.X
 	gs.frameViewH = size.Y
 	gs.frameViewportRect = image.Rect(0, 0, size.X, size.Y)
@@ -192,7 +194,7 @@ func (gs *GioWindowState) GetTag(path string) *PointerTag {
 	return tag
 }
 
-func (gs *GioWindowState) ClearFrame() {
+func (gs *GioWindowState) PrepareRenderFrame() {
 	clear(gs.handlers)
 	clear(gs.propsForPath)
 	clear(gs.cssForPath)
@@ -253,6 +255,236 @@ func childSliceSignatureAny(children []any) uint64 {
 	return coredebug.ChildSliceSignature(childMaps)
 }
 
+func stylePropSignature(kind string, props map[string]any) string {
+	if len(props) == 0 {
+		return strings.TrimSpace(kind)
+	}
+	keys := []string{"tag", "class", "id", "style", "type", "inputtype"}
+	var b strings.Builder
+	b.Grow(128)
+	b.WriteString(strings.TrimSpace(kind))
+	for _, k := range keys {
+		v := strings.TrimSpace(anyToString(props[k], ""))
+		if v == "" {
+			continue
+		}
+		b.WriteByte('|')
+		b.WriteString(k)
+		b.WriteByte('=')
+		b.WriteString(v)
+	}
+	return b.String()
+}
+
+func propTruthy(raw any, attrName string) bool {
+	attrName = strings.ToLower(strings.TrimSpace(attrName))
+	switch typed := raw.(type) {
+	case bool:
+		return typed
+	case int:
+		return typed != 0
+	case int64:
+		return typed != 0
+	case float64:
+		return typed != 0
+	case float32:
+		return typed != 0
+	case string:
+		v := strings.ToLower(strings.TrimSpace(typed))
+		if v == "" {
+			// HTML-like boolean attrs may appear as present-empty.
+			return true
+		}
+		switch v {
+		case "1", "true", "yes", "on", attrName:
+			return true
+		default:
+			return false
+		}
+	default:
+		return raw != nil
+	}
+}
+
+func isControlDisabledProps(props map[string]any) bool {
+	if props == nil {
+		return false
+	}
+	return propTruthy(props["disabled"], "disabled")
+}
+
+func resolveCheckedState(path string, props map[string]any, state *GioWindowState) bool {
+	if props == nil {
+		return false
+	}
+	tag := strings.ToLower(strings.TrimSpace(anyToString(props["tag"], "")))
+	inputType := strings.ToLower(strings.TrimSpace(anyToString(props["type"], anyToString(props["inputtype"], ""))))
+
+	if inputType == "checkbox" || inputType == "check" {
+		if state != nil {
+			if checked, seen := state.boolValues[path]; seen {
+				return checked
+			}
+		}
+		return propTruthy(props["checked"], "checked")
+	}
+
+	if inputType == "radio" {
+		groupName := anyToString(props["name"], path)
+		groupKey := "radio:" + groupName
+		myValue := anyToString(props["value"], path)
+		if state != nil {
+			if selected := strings.TrimSpace(state.inputValues[groupKey]); selected != "" {
+				return selected == myValue
+			}
+		}
+		return propTruthy(props["checked"], "checked")
+	}
+
+	if tag == "option" {
+		return propTruthy(props["selected"], "selected") || propTruthy(props["checked"], "checked")
+	}
+
+	return propTruthy(props["checked"], "checked")
+}
+
+func resolveControlValue(path string, props map[string]any, state *GioWindowState) string {
+	if state != nil {
+		if v, ok := state.inputValues[path]; ok {
+			return strings.TrimSpace(v)
+		}
+	}
+	return strings.TrimSpace(coreinput.InputExternalValue(props))
+}
+
+func resolveInvalidState(path string, props map[string]any, state *GioWindowState, checked bool, disabled bool) bool {
+	if props == nil || disabled {
+		return false
+	}
+	tag := strings.ToLower(strings.TrimSpace(anyToString(props["tag"], "")))
+	inputType := strings.ToLower(strings.TrimSpace(anyToString(props["type"], anyToString(props["inputtype"], ""))))
+	component := strings.ToLower(strings.TrimSpace(anyToString(props["component"], anyToString(props["native"], ""))))
+	required := propTruthy(props["required"], "required")
+	readonly := propTruthy(props["readonly"], "readonly")
+
+	if readonly {
+		return false
+	}
+
+	if inputType == "checkbox" || inputType == "check" {
+		return required && !checked
+	}
+
+	if inputType == "radio" {
+		if !required {
+			return false
+		}
+		groupName := anyToString(props["name"], path)
+		groupKey := "radio:" + groupName
+		if state != nil {
+			return strings.TrimSpace(state.inputValues[groupKey]) == ""
+		}
+		return !checked
+	}
+
+	value := resolveControlValue(path, props, state)
+	if required && value == "" {
+		return true
+	}
+	if value == "" {
+		return false
+	}
+
+	switch inputType {
+	case "number", "date", "time":
+		return coreinput.NormalizeTypedInputValue(inputType, value, props, true) == ""
+	case "email":
+		at := strings.Index(value, "@")
+		if at <= 0 || at >= len(value)-1 {
+			return true
+		}
+		domain := value[at+1:]
+		return !strings.Contains(domain, ".")
+	case "url":
+		lower := strings.ToLower(value)
+		return !(strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://"))
+	}
+
+	if tag == "select" || component == "select" || component == "dropdown" {
+		if !required {
+			return false
+		}
+		if state == nil {
+			return value == ""
+		}
+		model := ResolveSelectModel(path, props, state.inputValues)
+		selectedValue := strings.TrimSpace(model.SelectedValue)
+		selectedLabel := strings.TrimSpace(model.SelectedLabel)
+		if model.SelectedDisabled {
+			return true
+		}
+		placeholderValue := strings.TrimSpace(anyToString(props["emptyvalue"], anyToString(props["placeholdervalue"], "")))
+		placeholder := strings.TrimSpace(anyToString(props["placeholder"], anyToString(props["emptylabel"], "")))
+		if selectedValue == "" {
+			return true
+		}
+		if placeholderValue != "" && strings.EqualFold(selectedValue, placeholderValue) {
+			return true
+		}
+		if placeholder != "" && strings.EqualFold(selectedLabel, placeholder) {
+			return true
+		}
+		return false
+	}
+
+	return false
+}
+
+func hasSelectOptions(raw any) bool {
+	switch typed := raw.(type) {
+	case []any:
+		return len(typed) > 0
+	case string:
+		return strings.TrimSpace(typed) != ""
+	default:
+		return false
+	}
+}
+
+func extractSelectOptionsFromChildren(children []any) []any {
+	if len(children) == 0 {
+		return nil
+	}
+	options := make([]any, 0, len(children))
+	for _, child := range children {
+		childMap := anyToMap(child)
+		if strings.ToLower(strings.TrimSpace(anyToString(childMap["kind"], ""))) != "option" {
+			continue
+		}
+		childProps := anyToMap(childMap["props"])
+		label := strings.TrimSpace(anyToString(childProps["text"], anyToString(childProps["label"], anyToString(childProps["value"], ""))))
+		if label == "" {
+			continue
+		}
+		value := strings.TrimSpace(anyToString(childProps["value"], label))
+		entry := map[string]any{
+			"label": label,
+			"value": value,
+		}
+		if propTruthy(childProps["disabled"], "disabled") {
+			entry["disabled"] = true
+		}
+		if propTruthy(childProps["selected"], "selected") {
+			entry["selected"] = true
+		}
+		options = append(options, entry)
+	}
+	if len(options) == 0 {
+		return nil
+	}
+	return options
+}
+
 func dispatchHostEvent(host *GioRenderHost, eventName string, payload map[string]any) error {
 	if host == nil || host.DispatchEvent == nil || strings.TrimSpace(eventName) == "" {
 		return nil
@@ -293,9 +525,52 @@ func registerSliderPointerHandler(state *GioWindowState, host *GioRenderHost, pa
 	}
 }
 
-func registerSelectCycleHandler(state *GioWindowState, host *GioRenderHost, path, key, eventName string, options []string, currentIndex int) {
+func dispatchPointerEventForProps(host *GioRenderHost, path string, props map[string]any, kind string, pos image.Point, delta image.Point, pressed bool, timestamp int64) bool {
+	if props == nil {
+		return false
+	}
+	eventName := ""
+	dragging := false
+	switch kind {
+	case "pointerdown":
+		eventName = coreengine.ResolveOnPointerDownEvent(props)
+	case "pointermove":
+		eventName = coreengine.ResolveOnPointerMoveEvent(props)
+	case "pointerdrag":
+		eventName = coreengine.ResolveOnPointerMoveEvent(props)
+		dragging = true
+	case "pointerup":
+		eventName = coreengine.ResolveOnPointerUpEvent(props)
+	}
+	if eventName == "" {
+		return false
+	}
+	payload := coreengine.BuildPointerEventPayload(path, kind, pos.X, pos.Y, delta.X, delta.Y, dragging, pressed, timestamp)
+	if err := dispatchHostEvent(host, eventName, payload); err != nil {
+		if host != nil && host.EmitRuntimeError != nil {
+			host.EmitRuntimeError(err)
+		}
+		return false
+	}
+	return true
+}
+
+func resolveCapturedPointerPath(state *GioWindowState, currentPath string, kind pointer.Kind) string {
+	if state == nil || state.pointerCapturePath == "" {
+		return currentPath
+	}
+	switch kind {
+	case pointer.Move, pointer.Drag, pointer.Release:
+		if state.pointerCapturePath != currentPath {
+			return state.pointerCapturePath
+		}
+	}
+	return currentPath
+}
+
+func registerSelectCycleHandler(state *GioWindowState, host *GioRenderHost, path, key, eventName string, options []string, values []string, enabledIndexes []int, currentIndex int) {
 	state.handlers[path] = func() {
-		payload, ok := coreengine.CycleSelectState(path, key, state.inputValues, options, currentIndex, time.Now().UnixMilli())
+		payload, ok := coreengine.CycleSelectState(path, key, state.inputValues, options, values, enabledIndexes, currentIndex, time.Now().UnixMilli())
 		if !ok {
 			return
 		}
@@ -307,6 +582,31 @@ func registerSelectCycleHandler(state *GioWindowState, host *GioRenderHost, path
 				state.inputValues[key] = strconv.Itoa(indexVal)
 			}
 		}
+		if selectedValue, ok := payload["value"].(string); ok {
+			state.inputValues[path] = selectedValue
+		}
+		_ = dispatchHostEvent(host, eventName, payload)
+		invalidateHost(host)
+	}
+}
+
+func registerSelectToggleHandler(state *GioWindowState, host *GioRenderHost, path string) {
+	state.handlers[path] = func() {
+		if state.selectMenuOpen == path {
+			state.selectMenuOpen = ""
+		} else {
+			state.selectMenuOpen = path
+		}
+		invalidateHost(host)
+	}
+}
+
+func registerSelectOptionHandler(state *GioWindowState, host *GioRenderHost, optionPath, selectPath, key, eventName string, index int, selectedValue string) {
+	state.handlers[optionPath] = func() {
+		state.inputValues[key] = strconv.Itoa(index)
+		state.inputValues[selectPath] = selectedValue
+		state.selectMenuOpen = ""
+		payload := coreengine.BuildSelectEventPayload(selectPath, selectedValue, index, time.Now().UnixMilli())
 		_ = dispatchHostEvent(host, eventName, payload)
 		invalidateHost(host)
 	}
@@ -318,6 +618,196 @@ func parentPath(path string) string {
 		return ""
 	}
 	return path[:idx]
+}
+
+func shouldCaptureSelectOverlayEvent(state *GioWindowState, path string) bool {
+	if state == nil || state.selectMenuOpen == "" {
+		return false
+	}
+	selectPath := state.selectMenuOpen
+	if path == selectPath || path == selectPath+"__menu_backdrop" {
+		return false
+	}
+	return !strings.HasPrefix(path, selectPath+"__opt/")
+}
+
+func previousSiblingPath(path string, state *GioWindowState) string {
+	if state == nil {
+		return ""
+	}
+	parent := parentPath(path)
+	idx := strings.LastIndex(path, "/")
+	if parent == "" || idx < 0 || idx+1 >= len(path) {
+		return ""
+	}
+	childIndex, err := strconv.Atoi(path[idx+1:])
+	if err != nil {
+		return ""
+	}
+	for i := childIndex - 1; i >= 0; i-- {
+		sibling := coreengine.ChildPath(parent, i)
+		if _, ok := state.propsForPath[sibling]; ok {
+			return sibling
+		}
+	}
+	return ""
+}
+
+func previousSiblingPaths(path string, state *GioWindowState) []string {
+	if state == nil {
+		return nil
+	}
+	parent := parentPath(path)
+	idx := strings.LastIndex(path, "/")
+	if parent == "" || idx < 0 || idx+1 >= len(path) {
+		return nil
+	}
+	childIndex, err := strconv.Atoi(path[idx+1:])
+	if err != nil || childIndex <= 0 {
+		return nil
+	}
+	out := make([]string, 0, childIndex)
+	for i := childIndex - 1; i >= 0; i-- {
+		sibling := coreengine.ChildPath(parent, i)
+		if _, ok := state.propsForPath[sibling]; ok {
+			out = append(out, sibling)
+		}
+	}
+	return out
+}
+
+func selectorPseudoState(state *GioWindowState, path string, props map[string]any, pseudo string) bool {
+	if state == nil {
+		return false
+	}
+	switch pseudo {
+	case "hover":
+		return state.frameHoverState != nil && state.frameHoverState[path]
+	case "active":
+		return state.frameActiveState != nil && state.frameActiveState[path]
+	case "focus":
+		return state.inputFocused[path] || state.focusedInputPath == path
+	case "disabled":
+		return isControlDisabledProps(props)
+	case "checked":
+		return resolveCheckedState(path, props, state)
+	case "invalid":
+		checked := resolveCheckedState(path, props, state)
+		disabled := isControlDisabledProps(props)
+		return resolveInvalidState(path, props, state, checked, disabled)
+	default:
+		return false
+	}
+}
+
+func applyInlineStyleOverrides(css map[string]string, props map[string]any) {
+	for k, v := range props {
+		if !strings.HasPrefix(k, "style.") {
+			continue
+		}
+		prop := uicore.CanonicalName(strings.ToLower(strings.TrimPrefix(k, "style.")))
+		if s := anyToString(v, ""); s != "" {
+			css[prop] = s
+		}
+	}
+	uicore.CSSExpandBoxShorthand(css, "padding")
+	uicore.CSSExpandBoxShorthand(css, "margin")
+	uicore.CSSExpandBorderShorthand(css)
+	uicore.CSSResolveVariables(css)
+}
+
+func resolveFormIDFromProps(formProps map[string]any) string {
+	if formProps == nil {
+		return ""
+	}
+	return strings.TrimSpace(anyToString(formProps["id"], ""))
+}
+
+func controlReferencesFormID(props map[string]any, formID string) bool {
+	if props == nil || formID == "" {
+		return false
+	}
+	controlFormID := strings.TrimSpace(anyToString(props["form"], anyToString(props["form-id"], "")))
+	if controlFormID == "" {
+		return false
+	}
+	return controlFormID == formID
+}
+
+func isFieldsetNodeProps(props map[string]any) bool {
+	if props == nil {
+		return false
+	}
+	tag := strings.ToLower(strings.TrimSpace(anyToString(props["tag"], "")))
+	if tag == "fieldset" {
+		return true
+	}
+	component := strings.ToLower(strings.TrimSpace(anyToString(props["component"], anyToString(props["native"], ""))))
+	return component == "fieldset"
+}
+
+func isLegendNodeProps(props map[string]any) bool {
+	if props == nil {
+		return false
+	}
+	tag := strings.ToLower(strings.TrimSpace(anyToString(props["tag"], "")))
+	if tag == "legend" {
+		return true
+	}
+	component := strings.ToLower(strings.TrimSpace(anyToString(props["component"], anyToString(props["native"], ""))))
+	return component == "legend"
+}
+
+func firstLegendPathForFieldset(fieldsetPath string, state *GioWindowState) string {
+	if state == nil || state.propsForPath == nil || fieldsetPath == "" {
+		return ""
+	}
+	first := ""
+	for candidatePath, candidateProps := range state.propsForPath {
+		if parentPath(candidatePath) != fieldsetPath {
+			continue
+		}
+		if !isLegendNodeProps(candidateProps) {
+			continue
+		}
+		if first == "" || candidatePath < first {
+			first = candidatePath
+		}
+	}
+	return first
+}
+
+func isControlWithinDisabledFieldset(path string, state *GioWindowState) bool {
+	if state == nil || path == "" {
+		return false
+	}
+	cur := path
+	for {
+		cur = parentPath(cur)
+		if cur == "" {
+			break
+		}
+		ancestorProps, ok := state.propsForPath[cur]
+		if !ok {
+			continue
+		}
+		if isFieldsetNodeProps(ancestorProps) && propTruthy(ancestorProps["disabled"], "disabled") {
+			legendPath := firstLegendPathForFieldset(cur, state)
+			if legendPath != "" && pathIsDescendant(path, legendPath) {
+				// HTML-like behavior: descendants of the first legend are not disabled by the fieldset.
+				continue
+			}
+			return true
+		}
+	}
+	return false
+}
+
+func isControlDisabledForSubmit(path string, props map[string]any, state *GioWindowState) bool {
+	if isControlDisabledProps(props) {
+		return true
+	}
+	return isControlWithinDisabledFieldset(path, state)
 }
 
 func pathIsDescendant(path, ancestor string) bool {
@@ -340,8 +830,50 @@ func isFormNodeProps(props map[string]any) bool {
 }
 
 func isSubmitButtonProps(props map[string]any) bool {
+	if props == nil {
+		return false
+	}
+	tag := strings.ToLower(strings.TrimSpace(anyToString(props["tag"], "")))
+	component := strings.ToLower(strings.TrimSpace(anyToString(props["component"], anyToString(props["native"], ""))))
 	t := strings.ToLower(strings.TrimSpace(anyToString(props["type"], anyToString(props["buttonType"], ""))))
-	return t == "submit"
+	if t == "submit" {
+		return true
+	}
+	// HTML-like default: <button> without explicit type behaves as submit.
+	if t == "" && (tag == "button" || component == "button") {
+		return true
+	}
+	return false
+}
+
+func resolveSubmitterValue(path string, props map[string]any, state *GioWindowState) string {
+	if props == nil {
+		return ""
+	}
+	if state != nil {
+		if v, ok := state.inputValues[path]; ok {
+			return strings.TrimSpace(v)
+		}
+	}
+	if raw := strings.TrimSpace(anyToString(props["value"], "")); raw != "" {
+		return raw
+	}
+	return strings.TrimSpace(coreinput.InputExternalValue(props))
+}
+
+func appendSubmitterValue(values map[string]any, buttonPath string, buttonProps map[string]any, state *GioWindowState) {
+	if !isSubmitButtonProps(buttonProps) {
+		return
+	}
+	if isControlDisabledForSubmit(buttonPath, buttonProps, state) {
+		return
+	}
+	name := strings.TrimSpace(anyToString(buttonProps["name"], ""))
+	if name == "" {
+		return
+	}
+	value := resolveSubmitterValue(buttonPath, buttonProps, state)
+	appendFormFieldValue(values, name, value)
 }
 
 func resolveFormPathForSubmit(buttonPath string, buttonProps map[string]any, state *GioWindowState) string {
@@ -378,38 +910,149 @@ func collectFormValues(formPath string, state *GioWindowState) map[string]any {
 	if state == nil || strings.TrimSpace(formPath) == "" {
 		return values
 	}
-
-	for inputPath, rawValue := range state.inputValues {
-		basePath := coreengine.NormalizeFocusableInputPath(inputPath)
-		if !pathIsDescendant(basePath, formPath) {
-			continue
-		}
-		props := state.propsForPath[basePath]
-		name := strings.TrimSpace(anyToString(props["name"], anyToString(props["id"], basePath)))
-		if name == "" {
-			continue
-		}
-		values[name] = rawValue
+	if state.propsForPath == nil {
+		return values
 	}
 
-	for boolPath, checked := range state.boolValues {
-		basePath := coreengine.NormalizeFocusableInputPath(boolPath)
-		if !pathIsDescendant(basePath, formPath) {
+	paths := make([]string, 0, len(state.propsForPath))
+	seenPaths := make(map[string]struct{}, len(state.propsForPath))
+	formID := resolveFormIDFromProps(state.propsForPath[formPath])
+
+	for path := range state.propsForPath {
+		if pathIsDescendant(path, formPath) {
+			if _, seen := seenPaths[path]; !seen {
+				paths = append(paths, path)
+				seenPaths[path] = struct{}{}
+			}
+		}
+	}
+	if formID != "" {
+		for path, props := range state.propsForPath {
+			if pathIsDescendant(path, formPath) {
+				continue
+			}
+			if !controlReferencesFormID(props, formID) {
+				continue
+			}
+			if _, seen := seenPaths[path]; !seen {
+				paths = append(paths, path)
+				seenPaths[path] = struct{}{}
+			}
+		}
+	}
+	sort.Strings(paths)
+
+	for _, path := range paths {
+		props := state.propsForPath[path]
+		if isControlDisabledForSubmit(path, props, state) {
 			continue
 		}
-		props := state.propsForPath[basePath]
-		name := strings.TrimSpace(anyToString(props["name"], anyToString(props["id"], basePath)))
+		if !isSubmittableControlProps(props) {
+			continue
+		}
+		name := strings.TrimSpace(anyToString(props["name"], anyToString(props["id"], path)))
 		if name == "" {
 			continue
 		}
-		values[name] = checked
+		value, include := resolveSubmittableControlValue(path, props, state)
+		if !include {
+			continue
+		}
+		appendFormFieldValue(values, name, value)
 	}
 
 	return values
 }
 
+func appendFormFieldValue(values map[string]any, name string, value any) {
+	if values == nil || strings.TrimSpace(name) == "" {
+		return
+	}
+	if existing, ok := values[name]; ok {
+		switch current := existing.(type) {
+		case []any:
+			values[name] = append(current, value)
+		default:
+			values[name] = []any{current, value}
+		}
+		return
+	}
+	values[name] = value
+}
+
+func isSubmittableControlProps(props map[string]any) bool {
+	if props == nil || isControlDisabledProps(props) {
+		return false
+	}
+	tag := strings.ToLower(strings.TrimSpace(anyToString(props["tag"], "")))
+	component := strings.ToLower(strings.TrimSpace(anyToString(props["component"], anyToString(props["native"], ""))))
+	inputType := strings.ToLower(strings.TrimSpace(anyToString(props["type"], anyToString(props["inputtype"], ""))))
+	if inputType == "file" {
+		return false
+	}
+
+	if tag == "input" {
+		return inputType != "submit" && inputType != "reset" && inputType != "button" && inputType != "image"
+	}
+	if tag == "select" || tag == "textarea" {
+		return true
+	}
+	if component == "select" || component == "dropdown" || component == "textarea" {
+		return true
+	}
+	return inputType == "checkbox" || inputType == "check" || inputType == "radio"
+}
+
+func resolveSubmittableControlValue(path string, props map[string]any, state *GioWindowState) (any, bool) {
+	tag := strings.ToLower(strings.TrimSpace(anyToString(props["tag"], "")))
+	component := strings.ToLower(strings.TrimSpace(anyToString(props["component"], anyToString(props["native"], ""))))
+	inputType := strings.ToLower(strings.TrimSpace(anyToString(props["type"], anyToString(props["inputtype"], ""))))
+
+	if tag == "select" || component == "select" || component == "dropdown" {
+		if state == nil {
+			return strings.TrimSpace(anyToString(props["value"], "")), true
+		}
+		model := ResolveSelectModel(path, props, state.inputValues)
+		if model.SelectedDisabled {
+			return nil, false
+		}
+		return model.SelectedValue, true
+	}
+
+	if inputType == "checkbox" || inputType == "check" {
+		if !resolveCheckedState(path, props, state) {
+			return nil, false
+		}
+		value := strings.TrimSpace(anyToString(props["value"], "on"))
+		if value == "" {
+			value = "on"
+		}
+		return value, true
+	}
+
+	if inputType == "radio" {
+		if !resolveCheckedState(path, props, state) {
+			return nil, false
+		}
+		value := strings.TrimSpace(anyToString(props["value"], "on"))
+		if value == "" {
+			value = "on"
+		}
+		return value, true
+	}
+
+	if tag == "textarea" || component == "textarea" || tag == "input" {
+		return resolveControlValue(path, props, state), true
+	}
+
+	return nil, false
+}
+
 func dispatchFormSubmitFromButton(state *GioWindowState, host *GioRenderHost, buttonPath string, buttonProps map[string]any) {
 	if state == nil {
+		return
+	}
+	if !isSubmitButtonProps(buttonProps) {
 		return
 	}
 	formPath := resolveFormPathForSubmit(buttonPath, buttonProps, state)
@@ -420,6 +1063,7 @@ func dispatchFormSubmitFromButton(state *GioWindowState, host *GioRenderHost, bu
 	eventName := coreengine.ResolveOnSubmitEvent(formProps)
 	formID := strings.TrimSpace(anyToString(formProps["id"], ""))
 	values := collectFormValues(formPath, state)
+	appendSubmitterValue(values, buttonPath, buttonProps, state)
 	payload := coreengine.BuildFormSubmitEventPayload(buttonPath, formPath, formID, values, time.Now().UnixMilli())
 	if err := dispatchHostEvent(host, eventName, payload); err != nil && host != nil && host.EmitRuntimeError != nil {
 		host.EmitRuntimeError(err)
@@ -490,7 +1134,7 @@ func ProcessGioEvents(rctx *coreengine.RenderContext, host *GioRenderHost, state
 		for {
 			ev, ok := gtx.Source.Event(pointer.Filter{
 				Target:  tag,
-				Kinds:   pointer.Enter | pointer.Leave | pointer.Press | pointer.Release | pointer.Drag | pointer.Scroll,
+				Kinds:   pointer.Enter | pointer.Leave | pointer.Move | pointer.Press | pointer.Release | pointer.Drag | pointer.Scroll,
 				ScrollX: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20},
 				ScrollY: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20},
 			})
@@ -501,6 +1145,9 @@ func ProcessGioEvents(rctx *coreengine.RenderContext, host *GioRenderHost, state
 			if !ok {
 				continue
 			}
+			dispatchPath := resolveCapturedPointerPath(state, path, pe.Kind)
+			previousPointer := state.lastPointer[dispatchPath]
+			pointerPoint := image.Pt(int(pe.Position.X), int(pe.Position.Y))
 			state.pointerPos = image.Pt(int(pe.Position.X), int(pe.Position.Y))
 			state.pointerKnown = true
 			switch pe.Kind {
@@ -523,8 +1170,18 @@ func ProcessGioEvents(rctx *coreengine.RenderContext, host *GioRenderHost, state
 					needInvalidate = true
 					invalidateHost(host)
 				}
+			case pointer.Move:
+				state.lastPointer[dispatchPath] = pointerPoint
+				if dispatchPointerEventForProps(host, dispatchPath, state.propsForPath[dispatchPath], "pointermove", pointerPoint, image.Pt(pointerPoint.X-previousPointer.X, pointerPoint.Y-previousPointer.Y), pe.Buttons != 0, frameTime.UnixMilli()) {
+					needInvalidate = true
+					invalidateHost(host)
+				}
+				if state.selectMenuOpen != "" {
+					needInvalidate = true
+					invalidateHost(host)
+				}
 			case pointer.Press:
-				state.lastPointer[path] = image.Pt(int(pe.Position.X), int(pe.Position.Y))
+				state.lastPointer[path] = pointerPoint
 				if handled, changed := handleScrollbarPressState(path, state.lastPointer[path], state); handled {
 					if changed {
 						needInvalidate = true
@@ -532,12 +1189,25 @@ func ProcessGioEvents(rctx *coreengine.RenderContext, host *GioRenderHost, state
 					}
 					continue
 				}
+				if isControlDisabledProps(state.propsForPath[path]) {
+					continue
+				}
+				if shouldCaptureSelectOverlayEvent(state, path) {
+					continue
+				}
+				if dispatchPointerEventForProps(host, path, state.propsForPath[path], "pointerdown", pointerPoint, image.Point{}, true, frameTime.UnixMilli()) {
+					needInvalidate = true
+					invalidateHost(host)
+				}
+				if coreengine.HasPointerEventHandlers(state.propsForPath[path]) {
+					state.pointerCapturePath = path
+				}
 				// Track focus transitions for input elements.
 				nextFocusedInput := ""
 				if tag.path != "" {
 					candidatePath := coreengine.NormalizeFocusableInputPath(tag.path)
 					if inputProps, ok := state.propsForPath[candidatePath]; ok {
-						if coreengine.IsInputLikeProps(inputProps) {
+						if coreengine.IsInputLikeProps(inputProps) && !isControlDisabledProps(inputProps) {
 							nextFocusedInput = candidatePath
 						}
 					}
@@ -606,9 +1276,20 @@ func ProcessGioEvents(rctx *coreengine.RenderContext, host *GioRenderHost, state
 						}
 					}
 					h()
+					// Event handlers usually mutate external app state via DispatchEvent;
+					// force a repaint so snapshot-based UIs reflect the new state immediately.
+					needInvalidate = true
+					invalidateHost(host)
 				}
 			case pointer.Drag:
-				state.lastPointer[path] = image.Pt(int(pe.Position.X), int(pe.Position.Y))
+				state.lastPointer[dispatchPath] = pointerPoint
+				if isControlDisabledProps(state.propsForPath[dispatchPath]) {
+					continue
+				}
+				if dispatchPointerEventForProps(host, dispatchPath, state.propsForPath[dispatchPath], "pointerdrag", pointerPoint, image.Pt(pointerPoint.X-previousPointer.X, pointerPoint.Y-previousPointer.Y), pe.Buttons != 0, frameTime.UnixMilli()) {
+					needInvalidate = true
+					invalidateHost(host)
+				}
 				if state.scrollDragPath == path && (state.scrollDragAxis == "x" || state.scrollDragAxis == "y") {
 					if updateScrollByThumbState(path, state.lastPointer[path], state, state.scrollDragAxis) {
 						needInvalidate = true
@@ -616,8 +1297,8 @@ func ProcessGioEvents(rctx *coreengine.RenderContext, host *GioRenderHost, state
 					}
 					continue
 				}
-				if h, ok := state.handlers[path]; ok {
-					props := state.propsForPath[path]
+				if h, ok := state.handlers[dispatchPath]; ok {
+					props := state.propsForPath[dispatchPath]
 					if props != nil {
 						t := strings.ToLower(anyToString(props["__interactive"], ""))
 						if t == "slider" || t == "range" {
@@ -626,6 +1307,16 @@ func ProcessGioEvents(rctx *coreengine.RenderContext, host *GioRenderHost, state
 					}
 				}
 			case pointer.Release:
+				state.lastPointer[dispatchPath] = pointerPoint
+				if dispatchPointerEventForProps(host, dispatchPath, state.propsForPath[dispatchPath], "pointerup", pointerPoint, image.Pt(pointerPoint.X-previousPointer.X, pointerPoint.Y-previousPointer.Y), false, frameTime.UnixMilli()) {
+					needInvalidate = true
+					invalidateHost(host)
+				}
+				delete(state.lastPointer, path)
+				if dispatchPath != path {
+					delete(state.lastPointer, dispatchPath)
+				}
+				state.pointerCapturePath = ""
 				if state.scrollDragPath == path {
 					state.scrollDragPath = ""
 					state.scrollDragAxis = ""
@@ -839,11 +1530,17 @@ func drawGioText(gtx layout.Context, state *GioWindowState, x, y, w, h int,
 	// then place exact text box in the center of the available area.
 	runeCount := len([]rune(strings.TrimSpace(txt)))
 	shortToken := !strings.Contains(txt, " ") && runeCount > 0 && runeCount <= 8
-	lineLike := !strings.Contains(txt, "\n") && (maxLines == 1 || h <= max(18, int(float64(fontSize)*1.9)) || shortToken)
+	fitsSingleLine := false
+	if !strings.Contains(txt, "\n") {
+		estW, _ := uicore.EstimateTextLayoutBox(txt, fontSize, map[string]string{})
+		fitsSingleLine = estW <= max(1, w)
+	}
+	singleLine := maxLines == 1 || !wrapText || fitsSingleLine
+	lineLike := singleLine && !strings.Contains(txt, "\n") && (maxLines == 1 || h <= max(18, int(float64(fontSize)*1.9)) || shortToken)
 	if lineLike {
 		// Give single-line labels a slightly taller box so glyph descenders
 		// like g, j, p, q, y are not clipped by tight exact constraints.
-		th := max(1, min(h, int(float64(fontSize)*1.55)+2))
+		th := max(1, min(h, int(math.Ceil(float64(fontSize)*1.65))+3))
 		ty := y + max(0, (h-th)/2)
 
 		tr := op.Offset(image.Pt(x, ty)).Push(gtx.Ops)
@@ -1042,12 +1739,29 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 	h := max(1, anyToInt(box["height"], 30))
 	hovered := state.frameHoverState != nil && state.frameHoverState[path]
 	active := state.frameActiveState != nil && state.frameActiveState[path]
+	focused := state.inputFocused[path] || state.focusedInputPath == path
+	disabled := isControlDisabledProps(props)
+	checked := resolveCheckedState(path, props, state)
+	invalid := resolveInvalidState(path, props, state, checked, disabled)
 	viewW := state.frameViewW
 	viewH := state.frameViewH
 	if viewW <= 0 || viewH <= 0 {
 		return
 	}
 	childrenSlice := anyToSlice(node["children"])
+	if kind == "select" {
+		kind = "native"
+		if strings.TrimSpace(anyToString(props["component"], "")) == "" {
+			props["component"] = "select"
+		}
+		if !hasSelectOptions(props["options"]) {
+			if childOptions := extractSelectOptionsFromChildren(childrenSlice); len(childOptions) > 0 {
+				props["options"] = childOptions
+			}
+		}
+		// Native select consumes option children as metadata; they should not render as standalone nodes.
+		childrenSlice = nil
+	}
 
 	if corelayout.ShouldQuickCullNode(path, x, y, w, h, inheritedShiftX, inheritedShiftY, state.frameViewport96, viewW, viewH, len(childrenSlice), kind) {
 		return
@@ -1075,7 +1789,9 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 
 	// Resolve CSS using per-frame uicore.StyleSheet snapshot to avoid per-node locking.
 	appSS := state.frameStyleSheet
+	hasAdvancedSelectors := appSS != nil && appSS.HasAdvancedSelectors()
 	parentSig := coreengine.InheritedTextCSSSignature(parentCSS)
+	propSig := stylePropSignature(kind, props)
 	var css map[string]string
 	cssWritable := false
 	ensureCSSWritable := func() {
@@ -1085,11 +1801,14 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 		css = coreengine.CloneStringMap(css)
 		cssWritable = true
 	}
-	if cached, ok := state.resolvedCSS[path]; ok && cached.Hovered == hovered && cached.Active == active && cached.ViewW == viewW && cached.LowPower == renderLowPower && cached.ParentSig == parentSig {
-		cached.LastSeen = state.frameNumber
-		state.resolvedCSS[path] = cached
-		css = cached.CSS
-	} else {
+	if !hasAdvancedSelectors {
+		if cached, ok := state.resolvedCSS[path]; ok && cached.Hovered == hovered && cached.Active == active && cached.Focused == focused && cached.Disabled == disabled && cached.Checked == checked && cached.Invalid == invalid && cached.ViewW == viewW && cached.LowPower == renderLowPower && cached.ParentSig == parentSig && cached.PropSig == propSig {
+			cached.LastSeen = state.frameNumber
+			state.resolvedCSS[path] = cached
+			css = cached.CSS
+		}
+	}
+	if css == nil {
 		css = uicore.ResolveStyle(props, appSS, viewW)
 		css = corelayout.MergeInheritedTextCSS(css, parentCSS)
 		if hovered && appSS != nil {
@@ -1098,15 +1817,51 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 		if active && appSS != nil {
 			uicore.ApplyActiveStyles(css, props, appSS, active)
 		}
+		if focused && appSS != nil {
+			uicore.ApplyFocusStyles(css, props, appSS, focused)
+		}
+		if disabled && appSS != nil {
+			uicore.ApplyDisabledStyles(css, props, appSS, disabled)
+		}
+		if checked && appSS != nil {
+			uicore.ApplyCheckedStyles(css, props, appSS, checked)
+		}
+		if invalid && appSS != nil {
+			uicore.ApplyInvalidStyles(css, props, appSS, invalid)
+		}
+		if hasAdvancedSelectors {
+			uicore.ApplyAdvancedSelectorStyles(css, appSS, uicore.AdvancedSelectorContext{
+				Path:  path,
+				Props: props,
+				LookupProps: func(target string) (map[string]any, bool) {
+					matched, ok := state.propsForPath[target]
+					return matched, ok
+				},
+				ParentPath:           parentPath,
+				PreviousSiblingPath:  func(target string) string { return previousSiblingPath(target, state) },
+				PreviousSiblingPaths: func(target string) []string { return previousSiblingPaths(target, state) },
+				PseudoState: func(target string, targetProps map[string]any, pseudo string) bool {
+					return selectorPseudoState(state, target, targetProps, pseudo)
+				},
+			})
+			applyInlineStyleOverrides(css, props)
+		}
 		cssWritable = true
-		state.resolvedCSS[path] = uicore.ResolvedCSSCacheEntry{
-			Hovered:   hovered,
-			Active:    active,
-			ViewW:     viewW,
-			LowPower:  renderLowPower,
-			ParentSig: parentSig,
-			LastSeen:  state.frameNumber,
-			CSS:       coreengine.CloneStringMap(css),
+		if !hasAdvancedSelectors {
+			state.resolvedCSS[path] = uicore.ResolvedCSSCacheEntry{
+				Hovered:   hovered,
+				Active:    active,
+				Focused:   focused,
+				Disabled:  disabled,
+				Checked:   checked,
+				Invalid:   invalid,
+				ViewW:     viewW,
+				LowPower:  renderLowPower,
+				ParentSig: parentSig,
+				PropSig:   propSig,
+				LastSeen:  state.frameNumber,
+				CSS:       coreengine.CloneStringMap(css),
+			}
 		}
 	}
 	if renderLowPower {
@@ -1135,6 +1890,7 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 	// CSS transform values are applied as rendering transforms later,
 	// so descendants (like text children) inherit the same motion/scale.
 	scale := uicore.CSSScale(css)
+	rotateDeg := uicore.ParseTransformRotateDegrees(css)
 	filterRaw := strings.TrimSpace(css["filter"])
 	if !renderLowPower && corelayout.IsFilterEnabled(filterRaw) && host != nil && host.CanUseWindowEffects {
 		for k, v := range corelayout.BuildFilterFactorVars(filterRaw) {
@@ -1148,9 +1904,13 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 	if viewport.Empty() {
 		viewport = image.Rect(0, 0, viewW, viewH)
 	}
+	layoutX := x
+	layoutY := y
 	positioned := corelayout.ApplyPositionLayout(x, y, w, h, uicore.ParsePositionAndOffset(css, w, h), containingBlock, viewport)
 	x = positioned.X
 	y = positioned.Y
+	positionDeltaX := x - layoutX
+	positionDeltaY := y - layoutY
 
 	// Parse CSS transform translate; applied as render transform later.
 	translateX, translateY := uicore.ParseTransformTranslate(css)
@@ -1192,9 +1952,19 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 	hasNodeTranslateTransform := false
 	var nodeScaleTransform op.TransformStack
 	hasNodeScaleTransform := false
+	var nodeRotateTransform op.TransformStack
+	hasNodeRotateTransform := false
 	if translateX != 0 || translateY != 0 {
-		nodeTranslateTransform = op.Offset(image.Pt(int(translateX), int(translateY))).Push(gtx.Ops)
+		nodeTranslateTransform = op.Offset(image.Pt(int(math.Round(translateX)), int(math.Round(translateY)))).Push(gtx.Ops)
 		hasNodeTranslateTransform = true
+	}
+	if math.Abs(rotateDeg) > 0.001 {
+		cx := float32(x) + float32(w)/2
+		cy := float32(y) + float32(h)/2
+		radians := float32(rotateDeg * math.Pi / 180.0)
+		aff := f32.Affine2D{}.Rotate(f32.Pt(cx, cy), radians)
+		nodeRotateTransform = op.Affine(aff).Push(gtx.Ops)
+		hasNodeRotateTransform = true
 	}
 	if scale > 0 && math.Abs(scale-1.0) > 0.001 {
 		cx := float32(x) + float32(w)/2
@@ -1262,7 +2032,7 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 				}
 
 				buttonProps := state.propsForPath[capturedPath]
-				if isSubmitButtonProps(buttonProps) || strings.TrimSpace(anyToString(buttonProps["form"], anyToString(buttonProps["form-id"], ""))) != "" {
+				if isSubmitButtonProps(buttonProps) {
 					dispatchFormSubmitFromButton(state, capturedHost, capturedPath, buttonProps)
 				}
 			}
@@ -1367,7 +2137,7 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 				// date, datetime-local, time, month, week, textarea
 				editorCfg := BuildInputEditorConfig(inputType)
 				isTextarea := !editorCfg.SingleLine
-				externalRaw := coreinput.InputExternalValue(props)
+				externalRaw, hasExternalValue := coreinput.InputExternalValueWithPresence(props)
 				externalVal := coreinput.NormalizeTypedInputValue(inputType, externalRaw, props, true)
 				ed := state.editors[path]
 				if ed == nil {
@@ -1399,9 +2169,11 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 					ed.WrapPolicy = text.WrapWords
 				}
 				// Controlled input sync: if external PF value changes, update the editor.
-				if ShouldSyncExternalInput(state.inputExternal, path, externalVal) {
-					ed.SetText(externalVal)
-					state.inputValues[path] = externalVal
+				if ShouldSyncExternalInput(state.inputExternal, path, externalVal, hasExternalValue) {
+					if ed.Text() != externalVal {
+						ed.SetText(externalVal)
+						state.inputValues[path] = externalVal
+					}
 					state.inputExternal[path] = externalVal
 				}
 				// Process editor events (ChangeEvent, SubmitEvent)
@@ -1418,6 +2190,7 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 							ed.SetText(newText)
 						}
 						state.inputValues[path] = newText
+						state.inputExternal[path] = newText
 						evName := coreengine.ResolveOnInputEvent(props)
 						payloadMap := coreengine.BuildInputValueEventPayload(path, inputType, newText, true, time.Now().UnixMilli())
 						_ = dispatchHostEvent(host, evName, payloadMap)
@@ -1425,6 +2198,7 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 						finalText := coreinput.NormalizeTypedInputValue(inputType, ed.Text(), props, true)
 						ed.SetText(finalText)
 						state.inputValues[path] = finalText
+						state.inputExternal[path] = finalText
 						evSubmit := coreengine.ResolveOnSubmitEvent(props)
 						payloadMap2 := coreengine.BuildInputValueEventPayload(path, inputType, finalText, state.inputFocused[path], time.Now().UnixMilli())
 						_ = dispatchHostEvent(host, evSubmit, payloadMap2)
@@ -1442,12 +2216,7 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 				pickerW := metrics.PickerW
 				contentPadR := metrics.ContentPadR
 				fontSize = metrics.FontSize
-				// Draw placeholder if editor is empty
 				ph := anyToString(props["placeholder"], "")
-				if ph != "" && ed.Text() == "" {
-					drawGioText(gtx, state, x+cssPadL, y, max(1, w-cssPadL-contentPadR), h, ph, phColor,
-						fontSize, false, false, false, text.Start, 1, false)
-				}
 				// Build paint materials for the editor
 				textRec := op.Record(gtx.Ops)
 				paint.ColorOp{Color: textColor}.Add(gtx.Ops)
@@ -1475,6 +2244,12 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 					state.inputVisibleW[path] = edW
 					contentW = plan.ContentWidth
 					offX = x + cssPadL - plan.ScrollX
+				}
+				// Draw placeholder in the same inner content box as the editor/caret
+				// so vertical alignment matches the text cursor baseline region.
+				if ph != "" && ed.Text() == "" {
+					drawGioText(gtx, state, x+cssPadL, y+edOffY, max(1, w-cssPadL-contentPadR), edH, ph, phColor,
+						fontSize, false, false, false, text.Start, 1, false)
 				}
 				edClip := clip.Rect(image.Rect(x, y, x+w, y+h)).Push(gtx.Ops)
 				offs := op.Offset(image.Pt(offX, y+edOffY)).Push(gtx.Ops)
@@ -1667,21 +2442,27 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 			case "select", "dropdown":
 				selectModel := ResolveSelectModel(path, props, state.inputValues)
 				fgSel := toNRGBA(uicore.ParseHexColor(uicore.CSSGetColor(css, "color", "#e2e8f0"), color.NRGBA{R: 0xE2, G: 0xE8, B: 0xF0, A: 0xFF}))
+				menuOpen := state.selectMenuOpen == path
 				// Draw selected value + arrow indicator
 				arrowW := 20
 				drawGioText(gtx, state, x+6, y, max(1, w-arrowW-6), h, selectModel.SelectedLabel, fgSel, uicore.CSSFontSize(css, 13),
 					false, false, false, text.Start, 1, false)
-				drawGioText(gtx, state, x+w-arrowW, y, arrowW, h, "â–¾", fgSel, uicore.CSSFontSize(css, 11),
+				arrowGlyph := "â–¾"
+				if menuOpen {
+					arrowGlyph = "â–´"
+				}
+				drawGioText(gtx, state, x+w-arrowW, y, arrowW, h, arrowGlyph, fgSel, uicore.CSSFontSize(css, 11),
 					false, false, false, text.Middle, 1, false)
-				// Click cycles to next option
 				selEvent := coreengine.ResolveComponentEventName(props, "change")
-				registerSelectCycleHandler(state, host, path, selectModel.Key, selEvent, selectModel.Options, selectModel.Index)
+				registerSelectToggleHandler(state, host, path)
+				state.boundsForPath[path] = image.Rect(x, y, x+w, y+h)
 				state.propsForPath[path] = props
 				state.cssForPath[path] = css
 				registerGioEventArea(gtx.Ops, x, y, w, h, state.GetTag(path))
+				_ = selEvent
 
 			case "textarea":
-				externalTA := anyToString(props["text"], anyToString(props["value"], ""))
+				externalTA, hasExternalTextarea := coreinput.InputExternalValueWithPresence(props)
 				editorCfgTA := BuildInputEditorConfig("textarea")
 				edTA := state.editors[path]
 				if edTA == nil {
@@ -1711,9 +2492,11 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 				}
 				edTA.MaxLen = editorCfgTA.MaxLen
 				edTA.Mask = editorCfgTA.Mask
-				if ShouldSyncExternalInput(state.inputExternal, path, externalTA) {
-					edTA.SetText(externalTA)
-					state.inputValues[path] = externalTA
+				if ShouldSyncExternalInput(state.inputExternal, path, externalTA, hasExternalTextarea) {
+					if edTA.Text() != externalTA {
+						edTA.SetText(externalTA)
+						state.inputValues[path] = externalTA
+					}
 					state.inputExternal[path] = externalTA
 				}
 				for {
@@ -1722,7 +2505,9 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 						break
 					}
 					if _, isChange := e.(widget.ChangeEvent); isChange {
-						state.inputValues[path] = edTA.Text()
+						newTextTA := edTA.Text()
+						state.inputValues[path] = newTextTA
+						state.inputExternal[path] = newTextTA
 					}
 				}
 				fgTA := toNRGBA(uicore.ParseHexColor(uicore.CSSGetColor(css, "color", "#e2e8f0"), color.NRGBA{R: 0xE2, G: 0xE8, B: 0xF0, A: 0xFF}))
@@ -1757,7 +2542,8 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 		// to avoid intercepting pointer focus from child widget.Editor inputs.
 		hasHover := appSS != nil && uicore.HasHoverSelector(props, appSS)
 		hasActive := appSS != nil && uicore.HasActiveSelector(props, appSS)
-		if corelayout.ShouldRegisterContainerEvents(kind, hasHover, hasActive, overflowX, overflowY) {
+		hasPointerHandlers := coreengine.HasPointerEventHandlers(props)
+		if corelayout.ShouldRegisterContainerEvents(kind, hasHover, hasActive, overflowX, overflowY) || hasPointerHandlers {
 			state.propsForPath[path] = props
 			state.cssForPath[path] = css
 			registerGioEventArea(gtx.Ops, x, y, w, h, state.GetTag(path))
@@ -1768,8 +2554,8 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 	var scrollTrStack op.TransformStack
 	var hasScrollTr bool
 	childPlan := corelayout.BuildChildTraversalPlan(visible, isOnScreen, clipChildren, inheritedShiftX, inheritedShiftY, translateX, translateY, state.scrollOffsets[path])
-	childShiftX := childPlan.ChildShiftX
-	childShiftY := childPlan.ChildShiftY
+	childShiftX := childPlan.ChildShiftX + positionDeltaX
+	childShiftY := childPlan.ChildShiftY + positionDeltaY
 	if childPlan.EnableClip {
 		childClip = clip.Rect(image.Rect(x, y, x+w, y+h)).Push(gtx.Ops)
 		so := state.scrollOffsets[path]
@@ -1780,6 +2566,12 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 	}
 
 	if len(childrenSlice) > 0 {
+		var positionTrStack op.TransformStack
+		hasPositionTr := false
+		if positionDeltaX != 0 || positionDeltaY != 0 {
+			positionTrStack = op.Offset(image.Pt(positionDeltaX, positionDeltaY)).Push(gtx.Ops)
+			hasPositionTr = true
+		}
 		childMaps := make([]map[string]any, 0, len(childrenSlice))
 		for _, child := range childrenSlice {
 			childMaps = append(childMaps, anyToMap(child))
@@ -1798,8 +2590,12 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 				DrawGioTree(rctx, childMaps[idx], host, coreengine.ChildPath(path, idx), state, "", childContainingBlock, css, childShiftX, childShiftY, frameTime)
 			}
 		}
+		if hasPositionTr {
+			positionTrStack.Pop()
+		}
 	}
 
+	showScrollbars := overflowX == "auto" || overflowX == "scroll" || overflowY == "auto" || overflowY == "scroll"
 	if visible && isOnScreen && clipChildren {
 		if hasScrollTr {
 			scrollTrStack.Pop()
@@ -1807,7 +2603,7 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 		childClip.Pop()
 	}
 
-	if visible && isOnScreen && clipChildren {
+	if visible && isOnScreen && clipChildren && showScrollbars {
 		radius := roundedFromProps(props, css, w, h)
 		contentRight, contentBottom := childrenContentBounds(childrenSlice, x+w, y+h)
 		so := coreinput.ClampScrollToContent(state.scrollOffsets[path], x, y, w, h, contentRight, contentBottom)
@@ -1828,6 +2624,9 @@ func DrawGioTree(rctx *coreengine.RenderContext, node map[string]any, host *GioR
 
 	if hasNodeScaleTransform {
 		nodeScaleTransform.Pop()
+	}
+	if hasNodeRotateTransform {
+		nodeRotateTransform.Pop()
 	}
 	if hasNodeTranslateTransform {
 		nodeTranslateTransform.Pop()

@@ -1,0 +1,618 @@
+{
+  "schema_version": 2,
+  "kind": "primitives",
+  "symbols": {
+    "Range": {
+      "kind": "primitive",
+      "name": "Range",
+      "type": "Range",
+      "type_ref": {
+        "display": "Range",
+        "kind": "symbol",
+        "name": "Range",
+        "module": "primitives",
+        "symbol": "Range"
+      },
+      "members": {
+        "__get": {
+          "kind": "function",
+          "type": "Function(int) -\u003e int",
+          "type_ref": {
+            "display": "Function(int) -\u003e int",
+            "kind": "unknown",
+            "name": "Function(int) -\u003e int"
+          },
+          "callable": {
+            "params": [
+              "int"
+            ],
+            "param_types": [
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              }
+            ],
+            "return": "int",
+            "return_type": {
+              "display": "int",
+              "kind": "symbol",
+              "name": "int",
+              "module": "primitives",
+              "symbol": "int"
+            }
+          }
+        },
+        "__length": {
+          "kind": "function",
+          "type": "Function() -\u003e int",
+          "type_ref": {
+            "display": "Function() -\u003e int",
+            "kind": "unknown",
+            "name": "Function() -\u003e int"
+          },
+          "callable": {
+            "return": "int",
+            "return_type": {
+              "display": "int",
+              "kind": "symbol",
+              "name": "int",
+              "module": "primitives",
+              "symbol": "int"
+            }
+          }
+        }
+      }
+    },
+    "String": {
+      "kind": "primitive",
+      "name": "String",
+      "type": "String",
+      "type_ref": {
+        "display": "String",
+        "kind": "symbol",
+        "name": "String",
+        "module": "primitives",
+        "symbol": "String"
+      },
+      "members": {
+        "__slice": {
+          "kind": "function",
+          "type": "Function(int, int) -\u003e String",
+          "type_ref": {
+            "display": "Function(int, int) -\u003e String",
+            "kind": "unknown",
+            "name": "Function(int, int) -\u003e String"
+          },
+          "callable": {
+            "params": [
+              "int",
+              "int"
+            ],
+            "param_types": [
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              },
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              }
+            ],
+            "return": "String",
+            "return_type": {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          }
+        }
+      }
+    },
+    "any": {
+      "kind": "primitive",
+      "name": "any",
+      "type": "any",
+      "type_ref": {
+        "display": "any",
+        "kind": "symbol",
+        "name": "any",
+        "module": "primitives",
+        "symbol": "any"
+      }
+    },
+    "array": {
+      "kind": "primitive",
+      "name": "array",
+      "type": "array\u003cT\u003e",
+      "type_ref": {
+        "display": "array\u003cT\u003e",
+        "kind": "symbol",
+        "name": "array",
+        "module": "primitives",
+        "symbol": "array",
+        "args": [
+          {
+            "display": "T",
+            "kind": "unknown",
+            "name": "T"
+          }
+        ]
+      },
+      "type_params": [
+        "T"
+      ],
+      "members": {
+        "__contains": {
+          "kind": "function",
+          "type": "Function(T) -\u003e bool",
+          "type_ref": {
+            "display": "Function(T) -\u003e bool",
+            "kind": "unknown",
+            "name": "Function(T) -\u003e bool"
+          },
+          "callable": {
+            "params": [
+              "T"
+            ],
+            "param_types": [
+              {
+                "display": "T",
+                "kind": "unknown",
+                "name": "T"
+              }
+            ],
+            "return": "bool",
+            "return_type": {
+              "display": "bool",
+              "kind": "symbol",
+              "name": "bool",
+              "module": "primitives",
+              "symbol": "bool"
+            }
+          }
+        },
+        "__get": {
+          "kind": "function",
+          "type": "Function(int) -\u003e T",
+          "type_ref": {
+            "display": "Function(int) -\u003e T",
+            "kind": "unknown",
+            "name": "Function(int) -\u003e T"
+          },
+          "callable": {
+            "params": [
+              "int"
+            ],
+            "param_types": [
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              }
+            ],
+            "return": "T",
+            "return_type": {
+              "display": "T",
+              "kind": "unknown",
+              "name": "T"
+            }
+          }
+        },
+        "__set": {
+          "kind": "function",
+          "type": "Function(int, T) -\u003e void",
+          "type_ref": {
+            "display": "Function(int, T) -\u003e void",
+            "kind": "unknown",
+            "name": "Function(int, T) -\u003e void"
+          },
+          "callable": {
+            "params": [
+              "int",
+              "T"
+            ],
+            "param_types": [
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              },
+              {
+                "display": "T",
+                "kind": "unknown",
+                "name": "T"
+              }
+            ],
+            "return": "void",
+            "return_type": {
+              "display": "void",
+              "kind": "symbol",
+              "name": "void",
+              "module": "primitives",
+              "symbol": "void"
+            }
+          }
+        },
+        "__slice": {
+          "kind": "function",
+          "type": "Function(int, int) -\u003e array\u003cT\u003e",
+          "type_ref": {
+            "display": "Function(int, int) -\u003e array\u003cT\u003e",
+            "kind": "unknown",
+            "name": "Function(int, int) -\u003e array\u003cT\u003e"
+          },
+          "callable": {
+            "params": [
+              "int",
+              "int"
+            ],
+            "param_types": [
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              },
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              }
+            ],
+            "return": "array\u003cT\u003e",
+            "return_type": {
+              "display": "array\u003cT\u003e",
+              "kind": "symbol",
+              "name": "array",
+              "module": "primitives",
+              "symbol": "array",
+              "args": [
+                {
+                  "display": "T",
+                  "kind": "unknown",
+                  "name": "T"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "bool": {
+      "kind": "primitive",
+      "name": "bool",
+      "type": "bool",
+      "type_ref": {
+        "display": "bool",
+        "kind": "symbol",
+        "name": "bool",
+        "module": "primitives",
+        "symbol": "bool"
+      }
+    },
+    "char": {
+      "kind": "primitive",
+      "name": "char",
+      "type": "char",
+      "type_ref": {
+        "display": "char",
+        "kind": "symbol",
+        "name": "char",
+        "module": "primitives",
+        "symbol": "char"
+      }
+    },
+    "float": {
+      "kind": "primitive",
+      "name": "float",
+      "type": "float",
+      "type_ref": {
+        "display": "float",
+        "kind": "symbol",
+        "name": "float",
+        "module": "primitives",
+        "symbol": "float"
+      }
+    },
+    "int": {
+      "kind": "primitive",
+      "name": "int",
+      "type": "int",
+      "type_ref": {
+        "display": "int",
+        "kind": "symbol",
+        "name": "int",
+        "module": "primitives",
+        "symbol": "int"
+      }
+    },
+    "map": {
+      "kind": "primitive",
+      "name": "map",
+      "type": "map\u003cK, V\u003e",
+      "type_ref": {
+        "display": "map\u003cK, V\u003e",
+        "kind": "symbol",
+        "name": "map",
+        "module": "primitives",
+        "symbol": "map",
+        "args": [
+          {
+            "display": "K",
+            "kind": "unknown",
+            "name": "K"
+          },
+          {
+            "display": "V",
+            "kind": "unknown",
+            "name": "V"
+          }
+        ]
+      },
+      "type_params": [
+        "K",
+        "V"
+      ],
+      "members": {
+        "__contains": {
+          "kind": "function",
+          "type": "Function(K) -\u003e bool",
+          "type_ref": {
+            "display": "Function(K) -\u003e bool",
+            "kind": "unknown",
+            "name": "Function(K) -\u003e bool"
+          },
+          "callable": {
+            "params": [
+              "K"
+            ],
+            "param_types": [
+              {
+                "display": "K",
+                "kind": "unknown",
+                "name": "K"
+              }
+            ],
+            "return": "bool",
+            "return_type": {
+              "display": "bool",
+              "kind": "symbol",
+              "name": "bool",
+              "module": "primitives",
+              "symbol": "bool"
+            }
+          }
+        },
+        "__get": {
+          "kind": "function",
+          "type": "Function(K) -\u003e V",
+          "type_ref": {
+            "display": "Function(K) -\u003e V",
+            "kind": "unknown",
+            "name": "Function(K) -\u003e V"
+          },
+          "callable": {
+            "params": [
+              "K"
+            ],
+            "param_types": [
+              {
+                "display": "K",
+                "kind": "unknown",
+                "name": "K"
+              }
+            ],
+            "return": "V",
+            "return_type": {
+              "display": "V",
+              "kind": "unknown",
+              "name": "V"
+            }
+          }
+        },
+        "__set": {
+          "kind": "function",
+          "type": "Function(K, V) -\u003e void",
+          "type_ref": {
+            "display": "Function(K, V) -\u003e void",
+            "kind": "unknown",
+            "name": "Function(K, V) -\u003e void"
+          },
+          "callable": {
+            "params": [
+              "K",
+              "V"
+            ],
+            "param_types": [
+              {
+                "display": "K",
+                "kind": "unknown",
+                "name": "K"
+              },
+              {
+                "display": "V",
+                "kind": "unknown",
+                "name": "V"
+              }
+            ],
+            "return": "void",
+            "return_type": {
+              "display": "void",
+              "kind": "symbol",
+              "name": "void",
+              "module": "primitives",
+              "symbol": "void"
+            }
+          }
+        }
+      }
+    },
+    "nil": {
+      "kind": "primitive",
+      "name": "nil",
+      "type": "nil",
+      "type_ref": {
+        "display": "nil",
+        "kind": "symbol",
+        "name": "nil",
+        "module": "primitives",
+        "symbol": "nil"
+      }
+    },
+    "number": {
+      "kind": "primitive",
+      "name": "number",
+      "type": "number",
+      "type_ref": {
+        "display": "number",
+        "kind": "symbol",
+        "name": "number",
+        "module": "primitives",
+        "symbol": "number"
+      }
+    },
+    "tuple": {
+      "kind": "primitive",
+      "name": "tuple",
+      "type": "tuple\u003cT\u003e",
+      "type_ref": {
+        "display": "tuple\u003cT\u003e",
+        "kind": "symbol",
+        "name": "tuple",
+        "module": "primitives",
+        "symbol": "tuple",
+        "args": [
+          {
+            "display": "T",
+            "kind": "unknown",
+            "name": "T"
+          }
+        ]
+      },
+      "type_params": [
+        "T"
+      ],
+      "members": {
+        "__get_piece": {
+          "kind": "function",
+          "type": "Function(int) -\u003e any",
+          "type_ref": {
+            "display": "Function(int) -\u003e any",
+            "kind": "unknown",
+            "name": "Function(int) -\u003e any"
+          },
+          "callable": {
+            "params": [
+              "int"
+            ],
+            "param_types": [
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              }
+            ],
+            "return": "any",
+            "return_type": {
+              "display": "any",
+              "kind": "symbol",
+              "name": "any",
+              "module": "primitives",
+              "symbol": "any"
+            }
+          }
+        },
+        "__pieces": {
+          "kind": "function",
+          "type": "Function() -\u003e int",
+          "type_ref": {
+            "display": "Function() -\u003e int",
+            "kind": "unknown",
+            "name": "Function() -\u003e int"
+          },
+          "callable": {
+            "return": "int",
+            "return_type": {
+              "display": "int",
+              "kind": "symbol",
+              "name": "int",
+              "module": "primitives",
+              "symbol": "int"
+            }
+          }
+        },
+        "__slice": {
+          "kind": "function",
+          "type": "Function(int, int) -\u003e tuple",
+          "type_ref": {
+            "display": "Function(int, int) -\u003e tuple",
+            "kind": "unknown",
+            "name": "Function(int, int) -\u003e tuple"
+          },
+          "callable": {
+            "params": [
+              "int",
+              "int"
+            ],
+            "param_types": [
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              },
+              {
+                "display": "int",
+                "kind": "symbol",
+                "name": "int",
+                "module": "primitives",
+                "symbol": "int"
+              }
+            ],
+            "return": "tuple",
+            "return_type": {
+              "display": "tuple",
+              "kind": "symbol",
+              "name": "tuple",
+              "module": "primitives",
+              "symbol": "tuple"
+            }
+          }
+        }
+      }
+    },
+    "void": {
+      "kind": "primitive",
+      "name": "void",
+      "type": "void",
+      "type_ref": {
+        "display": "void",
+        "kind": "symbol",
+        "name": "void",
+        "module": "primitives",
+        "symbol": "void"
+      }
+    }
+  }
+}

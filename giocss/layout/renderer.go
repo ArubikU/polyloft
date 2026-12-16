@@ -173,8 +173,8 @@ func ShouldPromoteFrameCursor(path, currentPath string, pointerKnown bool, point
 
 func BuildChildTraversalPlan(visible, isOnScreen, clipChildren bool, inheritedShiftX, inheritedShiftY int, translateX, translateY float64, scroll image.Point) ChildTraversalPlan {
 	plan := ChildTraversalPlan{
-		ChildShiftX: inheritedShiftX + int(translateX),
-		ChildShiftY: inheritedShiftY + int(translateY),
+		ChildShiftX: inheritedShiftX + int(math.Round(translateX)),
+		ChildShiftY: inheritedShiftY + int(math.Round(translateY)),
 	}
 	if !(visible && isOnScreen && clipChildren) {
 		return plan

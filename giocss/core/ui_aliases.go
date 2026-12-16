@@ -155,6 +155,10 @@ func ParseTransformTranslate(css map[string]string) (translateX, translateY floa
 	return uicore.ParseTransformTranslate(css)
 }
 
+func ParseTransformRotateDegrees(css map[string]string) float64 {
+	return uicore.ParseTransformRotateDegrees(css)
+}
+
 func ParseFilterBrightness(css map[string]string) float64 {
 	return uicore.ParseFilterBrightness(css)
 }
@@ -315,6 +319,38 @@ func HasHoverSelector(props map[string]any, ss *StyleSheet) bool {
 
 func HasActiveSelector(props map[string]any, ss *StyleSheet) bool {
 	return uicore.HasActiveSelector(props, ss)
+}
+
+func ApplyFocusStyles(css map[string]string, props map[string]any, ss *StyleSheet, focused bool) {
+	uicore.ApplyFocusStyles(css, props, ss, focused)
+}
+
+func ApplyDisabledStyles(css map[string]string, props map[string]any, ss *StyleSheet, disabled bool) {
+	uicore.ApplyDisabledStyles(css, props, ss, disabled)
+}
+
+func ApplyCheckedStyles(css map[string]string, props map[string]any, ss *StyleSheet, checked bool) {
+	uicore.ApplyCheckedStyles(css, props, ss, checked)
+}
+
+func ApplyInvalidStyles(css map[string]string, props map[string]any, ss *StyleSheet, invalid bool) {
+	uicore.ApplyInvalidStyles(css, props, ss, invalid)
+}
+
+func HasFocusSelector(props map[string]any, ss *StyleSheet) bool {
+	return uicore.HasFocusSelector(props, ss)
+}
+
+func HasDisabledSelector(props map[string]any, ss *StyleSheet) bool {
+	return uicore.HasDisabledSelector(props, ss)
+}
+
+func HasCheckedSelector(props map[string]any, ss *StyleSheet) bool {
+	return uicore.HasCheckedSelector(props, ss)
+}
+
+func HasInvalidSelector(props map[string]any, ss *StyleSheet) bool {
+	return uicore.HasInvalidSelector(props, ss)
 }
 
 // â”€â”€ Common / misc utilities (previously in common/misc_utils.go) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

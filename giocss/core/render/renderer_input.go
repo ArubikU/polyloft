@@ -105,7 +105,10 @@ func BuildInputEditorConfig(inputType string) InputEditorConfig {
 	return cfg
 }
 
-func ShouldSyncExternalInput(inputExternal map[string]string, path, externalVal string) bool {
+func ShouldSyncExternalInput(inputExternal map[string]string, path, externalVal string, hasExternalValue bool) bool {
+	if !hasExternalValue {
+		return false
+	}
 	prevExternal, seen := inputExternal[path]
 	return !seen || externalVal != prevExternal
 }
@@ -430,27 +433,62 @@ func ResolveRadioGroupModel(path string, props map[string]any, inputValues map[s
 }
 
 type SelectModel struct {
-	Key           string
-	Options       []string
-	Index         int
-	SelectedLabel string
+	Key              string
+	ValueKey         string
+	Options          []string
+	Values           []string
+	Entries          []selectOptionEntry
+	EnabledIndexes   []int
+	Index            int
+	SelectedLabel    string
+	SelectedValue    string
+	SelectedDisabled bool
 }
 
 func ResolveSelectModel(path string, props map[string]any, inputValues map[string]string) SelectModel {
-	options := parseSelectOptions(props["options"])
-	if len(options) == 0 {
-		options = []string{"Option 1", "Option 2", "Option 3"}
+	optionEntries := parseSelectOptions(props["options"])
+	if len(optionEntries) == 0 {
+		optionEntries = []selectOptionEntry{
+			{Label: "Option 1", Value: "Option 1"},
+			{Label: "Option 2", Value: "Option 2"},
+			{Label: "Option 3", Value: "Option 3"},
+		}
+	}
+
+	labels := make([]string, 0, len(optionEntries))
+	values := make([]string, 0, len(optionEntries))
+	enabled := make([]int, 0, len(optionEntries))
+	for i, opt := range optionEntries {
+		labels = append(labels, opt.Label)
+		values = append(values, opt.Value)
+		if !opt.Disabled {
+			enabled = append(enabled, i)
+		}
 	}
 
 	selKey := "sel:" + path
+	selValueKey := "selv:" + path
 	if _, seen := inputValues[path+"__init"]; !seen {
-		initSel := anyToString(props["value"], anyToString(props["selected"], ""))
-		for i, o := range options {
-			if o == initSel {
-				inputValues[selKey] = strconv.Itoa(i)
-				break
+		idx := -1
+		initSel := strings.TrimSpace(anyToString(props["value"], anyToString(props["selected"], "")))
+		if initSel != "" {
+			idx = selectOptionIndexFromInitial(optionEntries, initSel)
+		}
+		if idx < 0 {
+			for i, opt := range optionEntries {
+				if opt.Selected {
+					idx = i
+					break
+				}
 			}
 		}
+		if idx < 0 {
+			idx = firstEnabledSelectIndex(enabled)
+		}
+		if idx < 0 {
+			idx = 0
+		}
+		inputValues[selKey] = strconv.Itoa(idx)
 		inputValues[path+"__init"] = "1"
 	}
 
@@ -463,15 +501,33 @@ func ResolveSelectModel(path string, props map[string]any, inputValues map[strin
 	if idx < 0 {
 		idx = 0
 	}
-	if idx >= len(options) {
-		idx = len(options) - 1
+	if idx >= len(labels) {
+		idx = len(labels) - 1
 	}
+	if idx < 0 {
+		idx = 0
+	}
+	if len(enabled) > 0 && optionEntries[idx].Disabled {
+		idx = nextEnabledSelectIndex(idx, enabled, len(optionEntries))
+	}
+	inputValues[selKey] = strconv.Itoa(idx)
+	selectedLabel := labels[idx]
+	selectedValue := values[idx]
+	selectedDisabled := optionEntries[idx].Disabled
+	inputValues[path] = selectedValue
+	inputValues[selValueKey] = selectedValue
 
 	return SelectModel{
-		Key:           selKey,
-		Options:       options,
-		Index:         idx,
-		SelectedLabel: options[idx],
+		Key:              selKey,
+		ValueKey:         selValueKey,
+		Options:          labels,
+		Values:           values,
+		Entries:          optionEntries,
+		EnabledIndexes:   enabled,
+		Index:            idx,
+		SelectedLabel:    selectedLabel,
+		SelectedValue:    selectedValue,
+		SelectedDisabled: selectedDisabled,
 	}
 }
 
@@ -485,19 +541,128 @@ func NextSelectIndex(current, total int) int {
 	return (current + 1) % total
 }
 
-func parseSelectOptions(raw any) []string {
-	var out []string
+type selectOptionEntry struct {
+	Label    string
+	Value    string
+	Disabled bool
+	Selected bool
+	Props    map[string]any
+}
+
+func parseSelectOptions(raw any) []selectOptionEntry {
+	out := make([]selectOptionEntry, 0)
 	switch opts := raw.(type) {
 	case []any:
 		for _, o := range opts {
-			out = append(out, anyToString(o, ""))
+			switch ov := o.(type) {
+			case map[string]any:
+				label := strings.TrimSpace(anyToString(ov["label"], anyToString(ov["text"], anyToString(ov["value"], ""))))
+				if label == "" {
+					continue
+				}
+				value := strings.TrimSpace(anyToString(ov["value"], label))
+				props := make(map[string]any, len(ov)+1)
+				for key, raw := range ov {
+					props[key] = raw
+				}
+				props["tag"] = "option"
+				out = append(out, selectOptionEntry{
+					Label:    label,
+					Value:    value,
+					Disabled: propBool(ov["disabled"]),
+					Selected: propBool(ov["selected"]),
+					Props:    props,
+				})
+			default:
+				label := strings.TrimSpace(anyToString(ov, ""))
+				if label == "" {
+					continue
+				}
+				out = append(out, selectOptionEntry{Label: label, Value: label, Props: map[string]any{"tag": "option", "label": label, "value": label}})
+			}
+		}
+	case []string:
+		for _, o := range opts {
+			label := strings.TrimSpace(o)
+			if label == "" {
+				continue
+			}
+			out = append(out, selectOptionEntry{Label: label, Value: label, Props: map[string]any{"tag": "option", "label": label, "value": label}})
 		}
 	case string:
 		for _, o := range strings.Split(opts, ",") {
-			out = append(out, strings.TrimSpace(o))
+			label := strings.TrimSpace(o)
+			if label == "" {
+				continue
+			}
+			out = append(out, selectOptionEntry{Label: label, Value: label, Props: map[string]any{"tag": "option", "label": label, "value": label}})
 		}
 	}
 	return out
+}
+
+func propBool(raw any) bool {
+	switch v := raw.(type) {
+	case bool:
+		return v
+	case int:
+		return v != 0
+	case int64:
+		return v != 0
+	case float64:
+		return v != 0
+	case string:
+		trimmed := strings.ToLower(strings.TrimSpace(v))
+		if trimmed == "" {
+			return true
+		}
+		return trimmed == "1" || trimmed == "true" || trimmed == "yes" || trimmed == "on" || trimmed == "selected" || trimmed == "disabled"
+	default:
+		return false
+	}
+}
+
+func selectOptionIndexFromInitial(options []selectOptionEntry, initial string) int {
+	initial = strings.TrimSpace(initial)
+	if initial == "" {
+		return -1
+	}
+	for i, opt := range options {
+		if strings.EqualFold(strings.TrimSpace(opt.Value), initial) {
+			return i
+		}
+		if strings.EqualFold(strings.TrimSpace(opt.Label), initial) {
+			return i
+		}
+	}
+	return -1
+}
+
+func firstEnabledSelectIndex(enabled []int) int {
+	if len(enabled) == 0 {
+		return -1
+	}
+	return enabled[0]
+}
+
+func nextEnabledSelectIndex(current int, enabled []int, total int) int {
+	if total <= 0 {
+		return 0
+	}
+	if len(enabled) == 0 {
+		return NextSelectIndex(current, total)
+	}
+	for i, idx := range enabled {
+		if idx == current {
+			return enabled[(i+1)%len(enabled)]
+		}
+	}
+	for _, idx := range enabled {
+		if idx > current {
+			return idx
+		}
+	}
+	return enabled[0]
 }
 
 func parseSliderPropFloat(raw any, fallback float64) float64 {

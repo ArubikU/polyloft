@@ -13,6 +13,14 @@ This module currently provides:
 - Layout helpers (`NodeLayout*`, `ParseGridTrackSpec`, inherited text CSS merge)
 - Color/text utility helpers extracted from polyloft-bvm runtime
 
+## Coverage Tracking
+
+- Feature matrix: `docs/FEATURES_STATUS.md`
+- In-app docs route sample: `samples/sample-18-docs-viewer`
+
+The docs viewer sample is a state-driven route equivalent (similar to `/docs` in web apps)
+implemented through runtime snapshots.
+
 ## Pseudo-HTML model
 
 `giocss` now owns a lightweight HTML-like model that Polyloft can wrap:

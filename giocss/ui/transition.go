@@ -183,6 +183,36 @@ func ParseTransformTranslate(css map[string]string) (translateX, translateY floa
 	return translateX, translateY
 }
 
+func ParseTransformRotateDegrees(css map[string]string) float64 {
+	if rawRotate := strings.TrimSpace(css["rotate"]); rawRotate != "" {
+		clean := strings.TrimSpace(strings.TrimSuffix(strings.ToLower(rawRotate), "deg"))
+		if v, err := strconv.ParseFloat(clean, 64); err == nil {
+			return v
+		}
+	}
+
+	raw := strings.TrimSpace(css["transform"])
+	if raw == "" {
+		return 0
+	}
+
+	start := strings.Index(strings.ToLower(raw), "rotate(")
+	if start < 0 {
+		return 0
+	}
+	start += len("rotate(")
+	end := strings.Index(raw[start:], ")")
+	if end < 0 {
+		return 0
+	}
+	inner := strings.TrimSpace(raw[start : start+end])
+	inner = strings.TrimSpace(strings.TrimSuffix(strings.ToLower(inner), "deg"))
+	if v, err := strconv.ParseFloat(inner, 64); err == nil {
+		return v
+	}
+	return 0
+}
+
 func ParseFilterBrightness(css map[string]string) float64 {
 	raw := strings.TrimSpace(css["filter"])
 	if raw == "" {

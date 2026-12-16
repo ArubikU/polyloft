@@ -60,3 +60,7 @@ This map describes the current migration state toward domain subpackages.
 - tests/helpers_test.go
 - tests/input_normalization_test.go
 - tests/layout_reconcile_test.go
+
+## Documentation artifacts
+
+- docs/FEATURES_STATUS.md

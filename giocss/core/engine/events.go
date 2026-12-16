@@ -1,6 +1,9 @@
-﻿package engine
+package engine
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 func NormalizeFocusableInputPath(path string) string {
 	base := path
@@ -42,9 +45,8 @@ func ResolveOnInputEvent(props map[string]any) string {
 }
 
 func ResolveComponentEventName(props map[string]any, fallback string) string {
-	return anyToString(props["event"], fallback)
+	return anyToString(props["on"+fallback], anyToString(props["event"], fallback))
 }
-
 func ResolveOnSubmitEvent(props map[string]any) string {
 	return anyToString(props["onsubmit"], anyToString(props["event"], "submit"))
 }
@@ -59,6 +61,22 @@ func ResolveOnShowPickerEvent(props map[string]any) string {
 		return "showpicker"
 	}
 	return eventName
+}
+
+func ResolveOnPointerDownEvent(props map[string]any) string {
+	return strings.TrimSpace(anyToString(props["onpointerdown"], ""))
+}
+
+func ResolveOnPointerMoveEvent(props map[string]any) string {
+	return strings.TrimSpace(anyToString(props["onpointermove"], ""))
+}
+
+func ResolveOnPointerUpEvent(props map[string]any) string {
+	return strings.TrimSpace(anyToString(props["onpointerup"], ""))
+}
+
+func HasPointerEventHandlers(props map[string]any) bool {
+	return ResolveOnPointerDownEvent(props) != "" || ResolveOnPointerMoveEvent(props) != "" || ResolveOnPointerUpEvent(props) != ""
 }
 
 func ResolvePickerDirection(props map[string]any, fallback string) string {
@@ -83,6 +101,10 @@ func BuildInputSpinnerPath(path string) string {
 
 func BuildInputPickerPath(path string) string {
 	return path + "__picker"
+}
+
+func BuildSelectOptionPath(path string, index int) string {
+	return path + "__opt/" + strconv.Itoa(index)
 }
 
 func BuildButtonEventPayload(source, component, text string, timestamp int64) map[string]any {
@@ -151,6 +173,21 @@ func BuildSelectEventPayload(source, selectedValue string, selectedIndex int, ti
 		"component": "select",
 		"value":     selectedValue,
 		"index":     selectedIndex,
+		"timestamp": timestamp,
+	}
+}
+
+func BuildPointerEventPayload(source, eventName string, x, y, dx, dy int, dragging bool, pressed bool, timestamp int64) map[string]any {
+	return map[string]any{
+		"source":    source,
+		"component": "pointer",
+		"event":     eventName,
+		"x":         x,
+		"y":         y,
+		"dx":        dx,
+		"dy":        dy,
+		"dragging":  dragging,
+		"pressed":   pressed,
 		"timestamp": timestamp,
 	}
 }

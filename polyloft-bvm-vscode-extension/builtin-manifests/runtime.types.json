@@ -1,0 +1,1511 @@
+{
+  "schema_version": 2,
+  "kind": "runtime",
+  "symbols": {
+    "ArityError": {
+      "kind": "class",
+      "name": "ArityError",
+      "type": "ArityError",
+      "type_ref": {
+        "display": "ArityError",
+        "kind": "unknown",
+        "name": "ArityError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "ArityError",
+        "return_type": {
+          "display": "ArityError",
+          "kind": "unknown",
+          "name": "ArityError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "ArityError",
+          "return_type": {
+            "display": "ArityError",
+            "kind": "unknown",
+            "name": "ArityError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "ArityError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "ArityError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "Collections": {
+      "kind": "module",
+      "name": "Collections",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "Concurrent": {
+      "kind": "module",
+      "name": "Concurrent",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "Crypto": {
+      "kind": "module",
+      "name": "Crypto",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "Exception": {
+      "kind": "class",
+      "name": "Exception",
+      "type": "Exception",
+      "type_ref": {
+        "display": "Exception",
+        "kind": "unknown",
+        "name": "Exception"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "Exception",
+        "return_type": {
+          "display": "Exception",
+          "kind": "unknown",
+          "name": "Exception"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "Exception",
+          "return_type": {
+            "display": "Exception",
+            "kind": "unknown",
+            "name": "Exception"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "Exception.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "Exception.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "FileNotFoundException": {
+      "kind": "class",
+      "name": "FileNotFoundException",
+      "type": "FileNotFoundException",
+      "type_ref": {
+        "display": "FileNotFoundException",
+        "kind": "unknown",
+        "name": "FileNotFoundException"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "FileNotFoundException",
+        "return_type": {
+          "display": "FileNotFoundException",
+          "kind": "unknown",
+          "name": "FileNotFoundException"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "FileNotFoundException",
+          "return_type": {
+            "display": "FileNotFoundException",
+            "kind": "unknown",
+            "name": "FileNotFoundException"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "FileNotFoundException.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "FileNotFoundException.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "Http": {
+      "kind": "module",
+      "name": "Http",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "IOException": {
+      "kind": "class",
+      "name": "IOException",
+      "type": "IOException",
+      "type_ref": {
+        "display": "IOException",
+        "kind": "unknown",
+        "name": "IOException"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "IOException",
+        "return_type": {
+          "display": "IOException",
+          "kind": "unknown",
+          "name": "IOException"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "IOException",
+          "return_type": {
+            "display": "IOException",
+            "kind": "unknown",
+            "name": "IOException"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "IOException.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "IOException.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "IndexError": {
+      "kind": "class",
+      "name": "IndexError",
+      "type": "IndexError",
+      "type_ref": {
+        "display": "IndexError",
+        "kind": "unknown",
+        "name": "IndexError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "IndexError",
+        "return_type": {
+          "display": "IndexError",
+          "kind": "unknown",
+          "name": "IndexError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "IndexError",
+          "return_type": {
+            "display": "IndexError",
+            "kind": "unknown",
+            "name": "IndexError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "IndexError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "IndexError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "Io": {
+      "kind": "module",
+      "name": "Io",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "Json": {
+      "kind": "module",
+      "name": "Json",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "KeyError": {
+      "kind": "class",
+      "name": "KeyError",
+      "type": "KeyError",
+      "type_ref": {
+        "display": "KeyError",
+        "kind": "unknown",
+        "name": "KeyError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "KeyError",
+        "return_type": {
+          "display": "KeyError",
+          "kind": "unknown",
+          "name": "KeyError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "KeyError",
+          "return_type": {
+            "display": "KeyError",
+            "kind": "unknown",
+            "name": "KeyError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "KeyError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "KeyError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "Math": {
+      "kind": "module",
+      "name": "Math",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "NameError": {
+      "kind": "class",
+      "name": "NameError",
+      "type": "NameError",
+      "type_ref": {
+        "display": "NameError",
+        "kind": "unknown",
+        "name": "NameError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "NameError",
+        "return_type": {
+          "display": "NameError",
+          "kind": "unknown",
+          "name": "NameError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "NameError",
+          "return_type": {
+            "display": "NameError",
+            "kind": "unknown",
+            "name": "NameError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "NameError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "NameError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "NetworkError": {
+      "kind": "class",
+      "name": "NetworkError",
+      "type": "NetworkError",
+      "type_ref": {
+        "display": "NetworkError",
+        "kind": "unknown",
+        "name": "NetworkError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "NetworkError",
+        "return_type": {
+          "display": "NetworkError",
+          "kind": "unknown",
+          "name": "NetworkError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "NetworkError",
+          "return_type": {
+            "display": "NetworkError",
+            "kind": "unknown",
+            "name": "NetworkError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "NetworkError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "NetworkError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "RuntimeError": {
+      "kind": "class",
+      "name": "RuntimeError",
+      "type": "RuntimeError",
+      "type_ref": {
+        "display": "RuntimeError",
+        "kind": "unknown",
+        "name": "RuntimeError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "RuntimeError",
+        "return_type": {
+          "display": "RuntimeError",
+          "kind": "unknown",
+          "name": "RuntimeError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "RuntimeError",
+          "return_type": {
+            "display": "RuntimeError",
+            "kind": "unknown",
+            "name": "RuntimeError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "RuntimeError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "RuntimeError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "Sys": {
+      "kind": "module",
+      "name": "Sys",
+      "type": "Module",
+      "type_ref": {
+        "display": "Module",
+        "kind": "symbol",
+        "name": "Module",
+        "module": "runtime",
+        "symbol": "Module"
+      }
+    },
+    "TimeoutError": {
+      "kind": "class",
+      "name": "TimeoutError",
+      "type": "TimeoutError",
+      "type_ref": {
+        "display": "TimeoutError",
+        "kind": "unknown",
+        "name": "TimeoutError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "TimeoutError",
+        "return_type": {
+          "display": "TimeoutError",
+          "kind": "unknown",
+          "name": "TimeoutError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "TimeoutError",
+          "return_type": {
+            "display": "TimeoutError",
+            "kind": "unknown",
+            "name": "TimeoutError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "TimeoutError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "TimeoutError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "TypeError": {
+      "kind": "class",
+      "name": "TypeError",
+      "type": "TypeError",
+      "type_ref": {
+        "display": "TypeError",
+        "kind": "unknown",
+        "name": "TypeError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "TypeError",
+        "return_type": {
+          "display": "TypeError",
+          "kind": "unknown",
+          "name": "TypeError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "TypeError",
+          "return_type": {
+            "display": "TypeError",
+            "kind": "unknown",
+            "name": "TypeError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "TypeError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "TypeError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "ValueError": {
+      "kind": "class",
+      "name": "ValueError",
+      "type": "ValueError",
+      "type_ref": {
+        "display": "ValueError",
+        "kind": "unknown",
+        "name": "ValueError"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "ValueError",
+        "return_type": {
+          "display": "ValueError",
+          "kind": "unknown",
+          "name": "ValueError"
+        }
+      },
+      "constructors": [
+        {
+          "params": [
+            "String"
+          ],
+          "param_types": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ],
+          "return": "ValueError",
+          "return_type": {
+            "display": "ValueError",
+            "kind": "unknown",
+            "name": "ValueError"
+          }
+        }
+      ],
+      "constructor_visibility": "public",
+      "instance_members": {
+        "message": {
+          "kind": "value",
+          "name": "ValueError.message",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        },
+        "type": {
+          "kind": "value",
+          "name": "ValueError.type",
+          "type": "String",
+          "type_ref": {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        }
+      }
+    },
+    "__array_new": {
+      "kind": "function",
+      "name": "__array_new",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "int"
+        ],
+        "param_types": [
+          {
+            "display": "int",
+            "kind": "symbol",
+            "name": "int",
+            "module": "primitives",
+            "symbol": "int"
+          }
+        ],
+        "return": "array",
+        "return_type": {
+          "display": "array",
+          "kind": "symbol",
+          "name": "array",
+          "module": "primitives",
+          "symbol": "array"
+        }
+      }
+    },
+    "delete": {
+      "kind": "function",
+      "name": "delete",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "type_params": [
+        "V"
+      ],
+      "callable": {
+        "params": [
+          "map\u003cString, V\u003e",
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "map\u003cString, V\u003e",
+            "kind": "symbol",
+            "name": "map",
+            "module": "primitives",
+            "symbol": "map",
+            "args": [
+              {
+                "display": "String",
+                "kind": "symbol",
+                "name": "String",
+                "module": "primitives",
+                "symbol": "String"
+              },
+              {
+                "display": "V",
+                "kind": "unknown",
+                "name": "V"
+              }
+            ]
+          },
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "bool",
+        "return_type": {
+          "display": "bool",
+          "kind": "symbol",
+          "name": "bool",
+          "module": "primitives",
+          "symbol": "bool"
+        }
+      }
+    },
+    "hash": {
+      "kind": "function",
+      "name": "hash",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "any"
+        ],
+        "param_types": [
+          {
+            "display": "any",
+            "kind": "symbol",
+            "name": "any",
+            "module": "primitives",
+            "symbol": "any"
+          }
+        ],
+        "return": "String",
+        "return_type": {
+          "display": "String",
+          "kind": "symbol",
+          "name": "String",
+          "module": "primitives",
+          "symbol": "String"
+        }
+      }
+    },
+    "input": {
+      "kind": "function",
+      "name": "input",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "String"
+        ],
+        "param_types": [
+          {
+            "display": "String",
+            "kind": "symbol",
+            "name": "String",
+            "module": "primitives",
+            "symbol": "String"
+          }
+        ],
+        "return": "String",
+        "return_type": {
+          "display": "String",
+          "kind": "symbol",
+          "name": "String",
+          "module": "primitives",
+          "symbol": "String"
+        },
+        "variadic": true
+      }
+    },
+    "keys": {
+      "kind": "function",
+      "name": "keys",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "type_params": [
+        "V"
+      ],
+      "callable": {
+        "params": [
+          "map\u003cString, V\u003e"
+        ],
+        "param_types": [
+          {
+            "display": "map\u003cString, V\u003e",
+            "kind": "symbol",
+            "name": "map",
+            "module": "primitives",
+            "symbol": "map",
+            "args": [
+              {
+                "display": "String",
+                "kind": "symbol",
+                "name": "String",
+                "module": "primitives",
+                "symbol": "String"
+              },
+              {
+                "display": "V",
+                "kind": "unknown",
+                "name": "V"
+              }
+            ]
+          }
+        ],
+        "return": "array\u003cString\u003e",
+        "return_type": {
+          "display": "array\u003cString\u003e",
+          "kind": "symbol",
+          "name": "array",
+          "module": "primitives",
+          "symbol": "array",
+          "args": [
+            {
+              "display": "String",
+              "kind": "symbol",
+              "name": "String",
+              "module": "primitives",
+              "symbol": "String"
+            }
+          ]
+        }
+      }
+    },
+    "len": {
+      "kind": "function",
+      "name": "len",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "any"
+        ],
+        "param_types": [
+          {
+            "display": "any",
+            "kind": "symbol",
+            "name": "any",
+            "module": "primitives",
+            "symbol": "any"
+          }
+        ],
+        "return": "int",
+        "return_type": {
+          "display": "int",
+          "kind": "symbol",
+          "name": "int",
+          "module": "primitives",
+          "symbol": "int"
+        }
+      }
+    },
+    "print": {
+      "kind": "function",
+      "name": "print",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "any"
+        ],
+        "param_types": [
+          {
+            "display": "any",
+            "kind": "symbol",
+            "name": "any",
+            "module": "primitives",
+            "symbol": "any"
+          }
+        ],
+        "return": "void",
+        "return_type": {
+          "display": "void",
+          "kind": "symbol",
+          "name": "void",
+          "module": "primitives",
+          "symbol": "void"
+        },
+        "variadic": true
+      }
+    },
+    "println": {
+      "kind": "function",
+      "name": "println",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "any"
+        ],
+        "param_types": [
+          {
+            "display": "any",
+            "kind": "symbol",
+            "name": "any",
+            "module": "primitives",
+            "symbol": "any"
+          }
+        ],
+        "return": "void",
+        "return_type": {
+          "display": "void",
+          "kind": "symbol",
+          "name": "void",
+          "module": "primitives",
+          "symbol": "void"
+        },
+        "variadic": true
+      }
+    },
+    "range": {
+      "kind": "function",
+      "name": "range",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "int",
+          "int"
+        ],
+        "param_types": [
+          {
+            "display": "int",
+            "kind": "symbol",
+            "name": "int",
+            "module": "primitives",
+            "symbol": "int"
+          },
+          {
+            "display": "int",
+            "kind": "symbol",
+            "name": "int",
+            "module": "primitives",
+            "symbol": "int"
+          }
+        ],
+        "return": "Range",
+        "return_type": {
+          "display": "Range",
+          "kind": "symbol",
+          "name": "Range",
+          "module": "primitives",
+          "symbol": "Range"
+        },
+        "variadic": true
+      }
+    },
+    "sqrt": {
+      "kind": "function",
+      "name": "sqrt",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "callable": {
+        "params": [
+          "number"
+        ],
+        "param_types": [
+          {
+            "display": "number",
+            "kind": "symbol",
+            "name": "number",
+            "module": "primitives",
+            "symbol": "number"
+          }
+        ],
+        "return": "float",
+        "return_type": {
+          "display": "float",
+          "kind": "symbol",
+          "name": "float",
+          "module": "primitives",
+          "symbol": "float"
+        }
+      }
+    },
+    "values": {
+      "kind": "function",
+      "name": "values",
+      "type": "Function",
+      "type_ref": {
+        "display": "Function",
+        "kind": "symbol",
+        "name": "Function",
+        "module": "runtime",
+        "symbol": "Function"
+      },
+      "type_params": [
+        "V"
+      ],
+      "callable": {
+        "params": [
+          "map\u003cString, V\u003e"
+        ],
+        "param_types": [
+          {
+            "display": "map\u003cString, V\u003e",
+            "kind": "symbol",
+            "name": "map",
+            "module": "primitives",
+            "symbol": "map",
+            "args": [
+              {
+                "display": "String",
+                "kind": "symbol",
+                "name": "String",
+                "module": "primitives",
+                "symbol": "String"
+              },
+              {
+                "display": "V",
+                "kind": "unknown",
+                "name": "V"
+              }
+            ]
+          }
+        ],
+        "return": "array\u003cV\u003e",
+        "return_type": {
+          "display": "array\u003cV\u003e",
+          "kind": "symbol",
+          "name": "array",
+          "module": "primitives",
+          "symbol": "array",
+          "args": [
+            {
+              "display": "V",
+              "kind": "unknown",
+              "name": "V"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -221,10 +221,10 @@ func buildUI(activePage string) *giocss.Node {
 	navItems.AddClass("navbar-items")
 
 	items := []struct {
-		label  string
-		key    string
-		event  string
-		badge  string
+		label string
+		key   string
+		event string
+		badge string
 	}{
 		{"Home", "home", "nav.home", ""},
 		{"Components", "components", "nav.components", ""},

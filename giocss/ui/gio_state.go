@@ -10,9 +10,14 @@ import (
 type ResolvedCSSCacheEntry struct {
 	Hovered   bool
 	Active    bool
+	Focused   bool
+	Disabled  bool
+	Checked   bool
+	Invalid   bool
 	ViewW     int
 	LowPower  bool
 	ParentSig string
+	PropSig   string
 	LastSeen  int64
 	CSS       map[string]string
 }

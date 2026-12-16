@@ -1,0 +1,5 @@
+**/*.ts
+**/.vscode/**
+**/tsconfig.json
+src/**
+node_modules/**/.bin/**

@@ -1,7 +1,9 @@
-﻿package engine
+package engine
 
 import (
 	"image"
+	"log"
+	"os"
 	"time"
 
 	gioapp "gioui.org/app"
@@ -12,7 +14,10 @@ import (
 )
 
 type Window struct {
-	appWin *gioapp.Window
+	appWin                     *gioapp.Window
+	opts                       WindowOptions
+	platformTransparencyTried  bool
+	platformTransparencyActive bool
 }
 
 func (w *Window) Invalidate() {
@@ -41,20 +46,25 @@ func (w *Window) SetTitle(title string) {
 }
 
 type WindowOptions struct {
-	Title      string
-	Width      int
-	Height     int
-	DisableGPU bool
+	Title       string
+	Width       int
+	Height      int
+	DisableGPU  bool
+	Transparent bool
 }
 
 func NewWindow(opts WindowOptions) *Window {
 	w := &gioapp.Window{}
-	w.Option(
+	windowOpts := []gioapp.Option{
 		gioapp.Title(opts.Title),
 		gioapp.Size(unit.Dp(float32(opts.Width)), unit.Dp(float32(opts.Height))),
 		gioapp.CustomRenderer(opts.DisableGPU),
-	)
-	return &Window{appWin: w}
+	}
+	if opts.Transparent {
+		windowOpts = append(windowOpts, gioapp.Decorated(false))
+	}
+	w.Option(windowOpts...)
+	return &Window{appWin: w, opts: opts}
 }
 
 func RunApp() {
@@ -77,16 +87,23 @@ func RunGioWindowLoop(gw *Window, hooks GioWindowLoopHooks) {
 	if gw == nil || gw.appWin == nil {
 		return
 	}
+	debugLoop := os.Getenv("GIOCSS_DEBUG_LOOP") == "1"
 	var ops op.Ops
 	for {
 		e := gw.appWin.Event()
 		switch e := e.(type) {
 		case gioapp.DestroyEvent:
+			if debugLoop {
+				log.Printf("[window_loop] destroy event: %v", e.Err)
+			}
 			if hooks.OnDestroy != nil {
 				hooks.OnDestroy()
 			}
 			return
 		case gioapp.FrameEvent:
+			if debugLoop {
+				log.Printf("[window_loop] frame: %dx%d", e.Size.X, e.Size.Y)
+			}
 			gtx := gioapp.NewContext(&ops, e)
 			frameTime := time.Now()
 			rctx := &RenderContext{Gtx: gtx}
@@ -106,8 +123,12 @@ func RunGioWindowLoop(gw *Window, hooks GioWindowLoopHooks) {
 			if hooks.OnAfterFrame != nil {
 				hooks.OnAfterFrame(frameTime)
 			}
-			gw.Invalidate()
 			e.Frame(gtx.Ops)
+		default:
+			if debugLoop {
+				log.Printf("[window_loop] platform event: %T", e)
+			}
+			handlePlatformWindowEvent(gw, e)
 		}
 	}
 }

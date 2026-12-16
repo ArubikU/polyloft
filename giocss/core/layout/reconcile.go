@@ -181,6 +181,40 @@ func isAbsoluteOrFixedPositioned(childCSS map[string]string) bool {
 	return pos == "absolute" || pos == "fixed"
 }
 
+func isTextLikeTag(tag string) bool {
+	switch strings.ToLower(strings.TrimSpace(tag)) {
+	case "text", "label", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6":
+		return true
+	default:
+		return false
+	}
+}
+
+func resolvePositionedAutoSize(node *Node, css map[string]string, contentW int, contentH int, viewportW int, viewportH int, fallbackW int, fallbackH int) (int, int) {
+	outW := max(1, fallbackW)
+	outH := max(1, fallbackH)
+
+	hasWidth := strings.TrimSpace(css["width"]) != ""
+	hasHeight := strings.TrimSpace(css["height"]) != ""
+	hasLeft := strings.TrimSpace(css["left"]) != ""
+	hasRight := strings.TrimSpace(css["right"]) != ""
+	hasTop := strings.TrimSpace(css["top"]) != ""
+	hasBottom := strings.TrimSpace(css["bottom"]) != ""
+
+	if !hasWidth && hasLeft && hasRight {
+		left := NodeLayoutLength(node, css, "left", "left", contentW, viewportW, viewportH, 0)
+		right := NodeLayoutLength(node, css, "right", "right", contentW, viewportW, viewportH, 0)
+		outW = max(1, contentW-left-right)
+	}
+	if !hasHeight && hasTop && hasBottom {
+		top := NodeLayoutLength(node, css, "top", "top", contentH, viewportW, viewportH, 0)
+		bottom := NodeLayoutLength(node, css, "bottom", "bottom", contentH, viewportW, viewportH, 0)
+		outH = max(1, contentH-top-bottom)
+	}
+
+	return outW, outH
+}
+
 func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, viewportW int, viewportH int, ss *uicore.StyleSheet, parentCSS map[string]string) map[string]any {
 	if node == nil {
 		return map[string]any{}
@@ -407,7 +441,10 @@ func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, 
 				}
 			}
 			for _, child := range absoluteFixedGridChildren {
+				childCSS := ResolveNodeStyle(child, ss, viewportW)
+				childCSS = MergeInheritedTextCSS(childCSS, css)
 				childW, childH := IntrinsicNodeSize(child, ss, viewportW, viewportH, css)
+				childW, childH = resolvePositionedAutoSize(child, childCSS, contentWidth, contentHeight, viewportW, viewportH, childW, childH)
 				children = append(children, layoutNodeToNativeWithBox(child, x+paddingLeft, y+paddingTop, childW, childH, viewportW, viewportH, ss, css))
 			}
 			return map[string]any{
@@ -435,6 +472,18 @@ func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, 
 		mainMarginAfter := make([]int, len(node.Children))
 		crossMarginBefore := make([]int, len(node.Children))
 		crossMarginAfter := make([]int, len(node.Children))
+		flowCount := 0
+		for _, child := range node.Children {
+			childCSS := ResolveNodeStyle(child, ss, viewportW)
+			childCSS = MergeInheritedTextCSS(childCSS, css)
+			if strings.EqualFold(strings.TrimSpace(childCSS["display"]), "none") {
+				continue
+			}
+			if isAbsoluteOrFixedPositioned(childCSS) {
+				continue
+			}
+			flowCount++
+		}
 		fixedMain := 0
 		totalFlex := 0.0
 		for i, child := range node.Children {
@@ -533,7 +582,7 @@ func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, 
 			}
 		}
 
-		remaining := mainSize - fixedMain - (max(0, len(node.Children)-1) * mainGap)
+		remaining := mainSize - fixedMain - (max(0, flowCount-1) * mainGap)
 		if remaining < 0 {
 			remaining = 0
 		}
@@ -557,7 +606,7 @@ func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, 
 		for i, size := range mainLens {
 			totalMainUsed += size + mainMarginBefore[i] + mainMarginAfter[i]
 		}
-		totalMainUsed += max(0, len(node.Children)-1) * mainGap
+		totalMainUsed += max(0, flowCount-1) * mainGap
 		extra := mainSize - totalMainUsed
 		if extra < 0 {
 			extra = 0
@@ -572,10 +621,10 @@ func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, 
 			cursor = extra / 2
 		} else if justify == "end" {
 			cursor = extra
-		} else if justify == "space-between" && len(node.Children) > 1 {
-			effectiveGap = mainGap + (extra / (len(node.Children) - 1))
-		} else if justify == "space-around" && len(node.Children) > 0 {
-			effectiveGap = mainGap + (extra / len(node.Children))
+		} else if justify == "space-between" && flowCount > 1 {
+			effectiveGap = mainGap + (extra / (flowCount - 1))
+		} else if justify == "space-around" && flowCount > 0 {
+			effectiveGap = mainGap + (extra / flowCount)
 			cursor = effectiveGap / 2
 		}
 
@@ -665,7 +714,23 @@ func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, 
 					}
 				}
 			}
-			crossLen = max(1, crossLen-crossMarginBefore[i]-crossMarginAfter[i])
+			if direction == "column" && !hasExplicitHeight && isTextLikeTag(child.Tag) {
+				_, wrappedH := IntrinsicNodeSize(child, ss, max(1, crossLen), viewportH, css)
+				if wrappedH > 0 {
+					mainLen = max(mainLen, wrappedH)
+					minH := NodeLayoutLength(child, childCSS, "minHeight", "min-height", mainSize, viewportW, viewportH, -1)
+					maxH := NodeLayoutLength(child, childCSS, "maxHeight", "max-height", mainSize, viewportW, viewportH, -1)
+					if minH >= 0 && mainLen < minH {
+						mainLen = minH
+					}
+					if maxH >= 0 && mainLen > maxH {
+						mainLen = maxH
+					}
+				}
+			}
+			// Margins shift the item in cross-axis flow, but must not shrink
+			// the item's own render box (HTML/CSS behavior).
+			crossLen = max(1, crossLen)
 			crossPos := 0
 			if itemAlign == "center" {
 				crossPos = (crossSize - crossLen) / 2
@@ -710,7 +775,10 @@ func layoutNodeToNativeWithBox(node *Node, x int, y int, width int, height int, 
 			cursor += mainMarginBefore[i] + mainLen + mainMarginAfter[i] + effectiveGap
 		}
 		for _, child := range absoluteFixedFlexChildren {
+			childCSS := ResolveNodeStyle(child, ss, viewportW)
+			childCSS = MergeInheritedTextCSS(childCSS, css)
 			childW, childH := IntrinsicNodeSize(child, ss, viewportW, viewportH, css)
+			childW, childH = resolvePositionedAutoSize(child, childCSS, contentWidth, contentHeight, viewportW, viewportH, childW, childH)
 			children = append(children, layoutNodeToNativeWithBox(child, x+paddingLeft, y+paddingTop, childW, childH, viewportW, viewportH, ss, css))
 		}
 	}

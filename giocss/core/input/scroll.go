@@ -230,6 +230,3 @@ func ClampScrollToContent(cur image.Point, x, y, w, h, contentRight, contentBott
 func pointInRect(p image.Point, r image.Rectangle) bool {
 	return p.X >= r.Min.X && p.X < r.Max.X && p.Y >= r.Min.Y && p.Y < r.Max.Y
 }
-
-
-

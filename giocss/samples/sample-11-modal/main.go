@@ -113,7 +113,7 @@ func newAppState() *appState {
 
 func (s *appState) onEvent(eventName string, payload map[string]any) error {
 	eventName = strings.TrimSpace(eventName)
-	
+	println("Event:", eventName, "Payload:", payload)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -157,11 +157,11 @@ func buildUI(isOpen bool, title string, body string) *giocss.Node {
 		h2 := giocss.NewNode("h2")
 		h2.AddClass("modal-title")
 		h2.Text = title
-		
+
 		p := giocss.NewNode("p")
 		p.AddClass("modal-body")
 		p.Text = body
-		
+
 		closeBtn := giocss.NewNode("button")
 		closeBtn.AddClass("close-button")
 		closeBtn.Text = "Close"
@@ -170,7 +170,7 @@ func buildUI(isOpen bool, title string, body string) *giocss.Node {
 		content.AddChild(h2)
 		content.AddChild(p)
 		content.AddChild(closeBtn)
-		
+
 		overlay.AddChild(content)
 		root.AddChild(overlay)
 	}

@@ -28,9 +28,10 @@ import (
 //	title.setClass("title")           // or: title.set("class", "title header")
 //	title.style("font-size", "24px")  // inline override (highest priority)
 type StyleSheet struct {
-	mu      sync.RWMutex
-	classes map[string]map[string]string // normalizedClassName → property → value
-	rev     int64
+	mu            sync.RWMutex
+	classes       map[string]map[string]string // normalizedClassName → property → value
+	advancedRules []AdvancedSelectorRule
+	rev           int64
 }
 
 type resolveStyleCacheKey struct {
@@ -48,6 +49,25 @@ var (
 
 func NewStyleSheet() *StyleSheet {
 	return &StyleSheet{classes: make(map[string]map[string]string)}
+}
+
+func (ss *StyleSheet) HasAdvancedSelectors() bool {
+	if ss == nil {
+		return false
+	}
+	ss.mu.RLock()
+	defer ss.mu.RUnlock()
+	return len(ss.advancedRules) > 0
+}
+
+func (ss *StyleSheet) addAdvancedRule(rule AdvancedSelectorRule) {
+	if len(rule.Steps) == 0 || len(rule.Props) == 0 {
+		return
+	}
+	ss.mu.Lock()
+	defer ss.mu.Unlock()
+	ss.advancedRules = append(ss.advancedRules, rule)
+	ss.rev++
 }
 
 // normalizeCSSClass strips a leading dot and trims whitespace.
@@ -183,10 +203,7 @@ func (ss *StyleSheet) ParseCSSText(text string) int {
 			if sel == "" {
 				continue
 			}
-			cls := normalizeCSSClass(sel)
-			if cls == "" {
-				continue
-			}
+			decls := make(map[string]string)
 			for _, decl := range strings.Split(body, ";") {
 				parts := strings.SplitN(strings.TrimSpace(decl), ":", 2)
 				if len(parts) != 2 {
@@ -197,6 +214,25 @@ func (ss *StyleSheet) ParseCSSText(text string) int {
 				if prop == "" {
 					continue
 				}
+				decls[prop] = val
+			}
+			if len(decls) == 0 {
+				continue
+			}
+			if isAdvancedSelector(sel) {
+				rule, ok := parseAdvancedSelectorRule(sel, decls)
+				if !ok {
+					continue
+				}
+				ss.addAdvancedRule(rule)
+				count += len(decls)
+				continue
+			}
+			cls := normalizeCSSClass(sel)
+			if cls == "" {
+				continue
+			}
+			for prop, val := range decls {
 				ss.SetRule(cls, prop, val)
 				count++
 			}
@@ -380,33 +416,92 @@ func cssApplyTagDefaults(resolved map[string]string, props map[string]any) {
 		}
 	}
 	switch tag {
+	case "body":
+		// Keep body overflow defaults neutral; author styles should decide
+		// whether the viewport scrolls or clips to avoid axis conflicts
+		// (e.g. overflow:hidden combined with inherited overflow-y:auto).
+		setIfEmpty("line-height", "1.4")
 	case "h1":
 		setIfEmpty("font-size", "2em")
 		setIfEmpty("font-weight", "700")
+		setIfEmpty("line-height", "1.2")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
 		setIfEmpty("margin-top", "0.67em")
 		setIfEmpty("margin-bottom", "0.67em")
 	case "h2":
 		setIfEmpty("font-size", "1.5em")
 		setIfEmpty("font-weight", "700")
+		setIfEmpty("line-height", "1.2")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
 		setIfEmpty("margin-top", "0.83em")
 		setIfEmpty("margin-bottom", "0.83em")
 	case "h3":
 		setIfEmpty("font-size", "1.17em")
 		setIfEmpty("font-weight", "700")
+		setIfEmpty("line-height", "1.2")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
 		setIfEmpty("margin-top", "1em")
 		setIfEmpty("margin-bottom", "1em")
 	case "h4":
 		setIfEmpty("font-size", "1em")
 		setIfEmpty("font-weight", "700")
+		setIfEmpty("line-height", "1.2")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
 		setIfEmpty("margin-top", "1.33em")
 		setIfEmpty("margin-bottom", "1.33em")
+	case "h5":
+		setIfEmpty("font-size", "0.83em")
+		setIfEmpty("font-weight", "700")
+		setIfEmpty("line-height", "1.2")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
+		setIfEmpty("margin-top", "1.67em")
+		setIfEmpty("margin-bottom", "1.67em")
+	case "h6":
+		setIfEmpty("font-size", "0.67em")
+		setIfEmpty("font-weight", "700")
+		setIfEmpty("line-height", "1.2")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
+		setIfEmpty("margin-top", "2.33em")
+		setIfEmpty("margin-bottom", "2.33em")
 	case "p":
+		setIfEmpty("line-height", "1.4")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
 		setIfEmpty("margin-top", "1em")
 		setIfEmpty("margin-bottom", "1em")
 	case "label":
 		setIfEmpty("font-weight", "500")
+		setIfEmpty("line-height", "1.2")
+	case "form":
+		setIfEmpty("display", "block")
+	case "fieldset":
+		setIfEmpty("display", "block")
+		setIfEmpty("border-width", "1px")
+		setIfEmpty("border-style", "solid")
+		setIfEmpty("padding-top", "0.75em")
+		setIfEmpty("padding-right", "0.75em")
+		setIfEmpty("padding-bottom", "0.75em")
+		setIfEmpty("padding-left", "0.75em")
+		setIfEmpty("margin-left", "0")
+		setIfEmpty("margin-right", "0")
+		setIfEmpty("margin-top", "0")
+		setIfEmpty("margin-bottom", "1em")
+	case "legend":
+		setIfEmpty("display", "inline")
+		setIfEmpty("font-weight", "600")
+		setIfEmpty("line-height", "1.2")
+	case "select":
+		setIfEmpty("line-height", "1.2")
+	case "option":
+		setIfEmpty("line-height", "1.2")
 	case "span":
-		// Span intentionally keeps current Text behavior (no extra defaults).
+		setIfEmpty("line-height", "1.2")
 	}
 }
 

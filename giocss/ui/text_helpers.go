@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -104,17 +105,17 @@ func CSSApplyLetterSpacing(text string, css map[string]string) string {
 func CSSLineHeightPx(css map[string]string, fontSize float32) int {
 	v := strings.TrimSpace(css["line-height"])
 	if v == "" {
-		return max(1, int(float32(fontSize)*1.35))
+		return max(1, int(math.Ceil(float64(fontSize)*1.35)))
 	}
 	if strings.HasSuffix(v, "%") {
 		pct, err := strconv.ParseFloat(strings.TrimSuffix(v, "%"), 64)
 		if err == nil && pct > 0 {
-			return max(1, int((pct/100.0)*float64(fontSize)))
+			return max(1, int(math.Ceil((pct/100.0)*float64(fontSize))))
 		}
 	}
 	if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
 		if !strings.Contains(v, "px") && !strings.Contains(v, "vh") && !strings.Contains(v, "vw") && !strings.Contains(v, "%") {
-			return max(1, int(f*float64(fontSize)))
+			return max(1, int(math.Ceil(f*float64(fontSize))))
 		}
 	}
 	return max(1, CSSLengthValue(v, int(float32(fontSize)*1.35), 0, 0, 0))
@@ -158,8 +159,8 @@ func estimateTextBoxUncached(text string, fontSize float32, css map[string]strin
 	if hasWideSymbol {
 		width += max(2, int(float64(fontSize)*0.25))
 	}
-	height := len(lines) * CSSLineHeightPx(css, fontSize)
-	height += max(1, int(float64(fontSize)*0.06))
+	lineHeight := CSSLineHeightPx(css, fontSize)
+	height := len(lines)*lineHeight + max(3, int(math.Ceil(float64(fontSize)*0.24)))
 	return max(8, width), max(1, height)
 }
 
@@ -191,7 +192,8 @@ func estimateTextLayoutBoxUncached(text string, fontSize float32, css map[string
 	width := int(float64(maxChars) * charWidth)
 	width += CSSLengthValue(css["letter-spacing"], 0, 0, 0, 0) * max(0, maxChars-1)
 	width += max(4, int(float64(fontSize)*0.28))
-	height := len(lines)*CSSLineHeightPx(css, fontSize) + 1
+	lineHeight := CSSLineHeightPx(css, fontSize)
+	height := len(lines)*lineHeight + max(3, int(math.Ceil(float64(fontSize)*0.26)))
 	return max(4, width), max(1, height)
 }
 

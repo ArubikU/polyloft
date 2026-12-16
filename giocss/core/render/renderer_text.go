@@ -78,7 +78,7 @@ type ButtonContentPlan struct {
 }
 
 func BuildButtonContentPlan(props map[string]any, css map[string]string, x, y, w, h int, fallbackSize float32) ButtonContentPlan {
-	label := uicore.SanitizeRenderText(anyToString(props["text"], "Button"))
+	label := uicore.SanitizeRenderText(anyToString(props["text"], ""))
 	label = uicore.CSSTextTransform(label, css)
 	fontSize := uicore.CSSFontSize(css, fallbackSize)
 	padL := uicore.CSSLengthValue(css["padding-left"], 0, w, w, h)

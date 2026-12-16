@@ -121,6 +121,9 @@ func DrawGioBackground(rctx *RenderContext, x, y, w, h int, css map[string]strin
 func DrawGioTree(rctx *RenderContext, node map[string]any, host *GioRenderHost, path string, state *GioWindowState, parentClass string, containingBlock image.Rectangle, parentCSS map[string]string, inheritedShiftX int, inheritedShiftY int, frameTime time.Time) {
 	corerender.DrawGioTree(rctx, node, host, path, state, parentClass, containingBlock, parentCSS, inheritedShiftX, inheritedShiftY, frameTime)
 }
+func DrawSelectDropdownOverlay(rctx *RenderContext, host *GioRenderHost, state *GioWindowState, screenW, screenH int) {
+	corerender.DrawSelectDropdownOverlay(rctx, host, state, screenW, screenH)
+}
 func DrawPickerModal(rctx *RenderContext, state *GioWindowState, screenW, screenH int) {
 	corerender.DrawPickerModal(rctx, state, screenW, screenH)
 }

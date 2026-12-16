@@ -75,8 +75,10 @@ func RunWindowRenderer(win *Window, hooks WindowRunnerHooks) {
 		RenderFrame: func(rctx *RenderContext, frameTime time.Time) {
 			renderStart := time.Now()
 			if frame.RootLayout != nil && frame.ScreenW > 0 && frame.ScreenH > 0 {
+				state.PrepareRenderFrame()
 				DrawGioBackground(rctx, 0, 0, frame.ScreenW, frame.ScreenH, frame.RootCSS)
 				DrawGioTree(rctx, frame.RootLayout, host, "root", state, "", image.Rect(0, 0, frame.ScreenW, frame.ScreenH), nil, 0, 0, frameTime)
+				DrawSelectDropdownOverlay(rctx, host, state, frame.ScreenW, frame.ScreenH)
 				DrawPickerModal(rctx, state, frame.ScreenW, frame.ScreenH)
 				ApplyFrameCursorOverride(rctx, state)
 			}
@@ -89,4 +91,3 @@ func RunWindowRenderer(win *Window, hooks WindowRunnerHooks) {
 		},
 	})
 }
-
